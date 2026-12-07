@@ -5105,6 +5105,85 @@ class JumpingEnemy extends Enemy {
     }
 }
 
+class NukeEnemy extends Enemy {
+    //Idea: orbital strike cannon 
+    constructor(speed, health) {
+        super(speed, health);
+        this.index = 27;
+        this.value=250;
+   
+        this.shootTimer=600;
+        this.width=100;
+        this.height=100;
+        this.surviveTimer=600;
+        this.doesKnockback=true;
+        this.exploding=false;
+        this.explodeTimer=600;
+        this.explodeStage=1;
+        this.explodeReload=600;
+        if(typeof window !== "undefined" && gamemode==7){
+            this.surviveTimer*=MisprintRandom();
+            this.explodeReload*=MisprintRandom();
+        }
+        //console.log(this.shootTimer);
+    }
+    timer(enemyBullets,players){
+        this.surviveTimer--;
+        if(this.exploding==true){
+            if(this.statusEffects.slow>0){
+                this.explodeTimer-=0.5;
+            }
+            else{
+                this.explodeTimer--;        
+            }
+        }
+        if(this.surviveTimer<=0){
+            this.exploding=true;
+            this.speed=0;
+            this.ignoreKnockback=true;
+            this.explodeTimer=this.explodeReload;
+        }
+        if(this.explodeTimer==0 && this.explodeStage==1){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload;
+            let angle=0;
+            for(let i=0;i<8;i++){
+                let vx=4*Math.cos(angle);
+                let vy=4*Math.sin(angle);
+                angle+=Math.PI*2/i;
+                let temp = new EnemyBomb(this.x, this.y, vx, vy, Math.hyp(vx, vy)*30);
+                enemyBullets.push(temp);
+            } 
+        }
+        else if(this.explodeTimer==0 && this.explodeStage==2){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload;
+            let angle=0;
+            for(let i=0;i<16;i++){
+                let vx=4*Math.cos(angle);
+                let vy=4*Math.sin(angle);
+                angle+=Math.PI*2/i;
+                let temp = new EnemyBomb(this.x, this.y, vx, vy, Math.hyp(vx, vy)*60);
+                enemyBullets.push(temp);
+            }
+        }
+        else if(this.explodeTimer==0 && this.explodeStage==3){
+            let angle=0;
+            for(let i=0;i<32;i++){
+                let vx=4*Math.cos(angle);
+                let vy=4*Math.sin(angle);
+                angle+=Math.PI*2/i;
+                let temp = new EnemyBomb(this.x, this.y, vx, vy, Math.hyp(vx, vy)*120);
+                enemyBullets.push(temp);
+            }
+            this.dead=true;    
+        }
+    }
+    special(enemyBullets, players, enemies, bullets, floatingObjects) {
+        this.timer(enemyBullets,players);
+    }
+}
+
 function drawMachineGunEnemy(enemy, image, angle, showHealthBars) {
     if (enemy.dead) return;
 
