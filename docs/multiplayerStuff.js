@@ -1,10 +1,5 @@
 
-
-const SERVER_URL =
-  location.hostname === "localhost" || location.hostname === "127.0.0.1"
-    ? "http://localhost:8080"
-    : "https://ewow-score-checker-698852688376.us-west1.run.app";
-//so the server name comes from somewhere else but i forgot to change it and now im too lazy. also if you see this DM "405" to me
+//if you see this DM "405" to me
 let serverState = { code: "", players: {}, bullets: [], enemies: [], floatingObjects: [], enemyBullets: [], abilityIcons: [], mapObjects: [], sharedXP: 0, nextLevel: 0, currentPage: "", readyCount: 0, waveText: null, deadPlayers:{}, ended:false    };
 
 const backgroundImage = new Image();
@@ -13,8 +8,6 @@ const timeWarpBackground = new Image();
 timeWarpBackground.src = "images/timeWarpBackground.webp";
 const enemyBulletImage = new Image();
 enemyBulletImage.src = "images/enemyBullet.webp";
-let socket = io(SERVER_URL, { transports: ["websocket"] });
-window.socket = socket;
 const bossBarState = new Map();
 let enemyImages = []
 enemyImages.push(new Image());
@@ -49,6 +42,7 @@ const bulletPaths = [
     "images/bullet.webp",
     "images/playerNuke.webp",
     "images/vortex.webp",
+    "images/blue.webp",
 ];
 let bulletImages = bulletPaths.map(src => {
     let img = new Image();
@@ -157,6 +151,7 @@ const otherImagePaths = {
     volcano:"images/volcano.webp",
     blizzard:"images/blizzardBackground.webp",
     tornado:"images/tornado.webp",
+    jumpingEnemyCharged:"images/jumpingEnemyCharged.webp",
 };
 let drawLoopRunning=false;
 let otherImages = Object.fromEntries(
@@ -480,99 +475,6 @@ function multiplayerDraw() {
     }
     requestAnimationFrame(multiplayerDraw);
 }
-function changeMultiplayerPage(page) {
-    if (socket) {
-        hasReadiedUp = true;
-        socket.emit("readyUp", socket.id)
-        if (choice1) choice1.innerHTML = "";
-        if (choice2) choice2.innerHTML = "";
-        if (choice3) choice3.innerHTML = "";
-
-        multiplayerDraw();
-    }
-}
-document.addEventListener('keydown', (e) => {
-    if (!socket) return;
-    let key = e.key;
-    if (key == controls["up"]) {
-        socket.emit('input', { key: 'up', state: true });
-    }
-    if (key == controls["left"]) {
-        socket.emit('input', { key: 'left', state: true });
-    }
-    if (key == controls["right"]) {
-        socket.emit('input', { key: 'right', state: true });
-    }
-    if (key == controls["down"]) {
-        socket.emit('input', { key: 'down', state: true });
-    }
-    if (key == controls["ability1"]) {
-        socket.emit('input', { key: 'ability1', state: true });
-    }
-    if (key == controls["ability2"]) {
-        socket.emit('input', { key: 'ability2', state: true });
-    }
-    if (key == controls["ability3"]) {
-        socket.emit('input', { key: 'ability3', state: true });
-    }
-    if (key == controls["ability4"]) {
-        socket.emit('input', { key: 'ability4', state: true });
-    }
-    if (key == controls["ability5"]) {
-        socket.emit('input', { key: 'ability5', state: true });
-    }
-    if (key == controls["levelUp"]) {
-        socket.emit('input', { key: 'gainXP', state: true });
-    }
-    if (key == controls["skipWave"]) {
-        socket.emit('input', { key: 'skipWave', state: true });
-    }
-    if (key == controls["dealDamage"]) {
-        socket.emit('input', { key: 'dealDamage', state: true });
-    }
-});
-
-document.addEventListener('keyup', (e) => {
-    if (!socket) return;
-    let key = e.key;
-    if (key == controls["up"]) {
-        socket.emit('input', { key: 'up', state: false });
-    }
-    if (key == controls["left"]) {
-        socket.emit('input', { key: 'left', state: false });
-    }
-    if (key == controls["right"]) {
-        socket.emit('input', { key: 'right', state: false });
-    }
-    if (key == controls["down"]) {
-        socket.emit('input', { key: 'down', state: false });
-    }
-    if (key == controls["ability1"]) {
-        socket.emit('input', { key: 'ability1', state: false });
-    }
-    if (key == controls["ability2"]) {
-        socket.emit('input', { key: 'ability2', state: false });
-    }
-    if (key == controls["ability3"]) {
-        socket.emit('input', { key: 'ability3', state: false });
-    }
-    if (key == controls["ability4"]) {
-        socket.emit('input', { key: 'ability4', state: false });
-    }
-    if (key == controls["ability5"]) {
-        socket.emit('input', { key: 'ability5', state: false });
-    }
-    if (key == controls["levelUp"]) {
-        socket.emit('input', { key: 'gainXP', state: false });
-    }
-    if (key == controls["skipWave"]) {
-        socket.emit('input', { key: 'skipWave', state: false });
-    }
-    if (key == controls["dealDamage"]) {
-        socket.emit('input', { key: 'dealDamage', state: false });
-    }
-});
-
 function checkRoom() {
     let code = document.getElementById("roomCode");
     let button = document.getElementById("roomCodeButton");
@@ -592,37 +494,4 @@ function checkRoom() {
         });
 
     }
-}
-function connectSocket() {
-    if (!socket) {
-        socket = io(SERVER_URL, { transports: ["websocket"] });
-        window.socket = socket;
-    }
-    createListeners();
-}
-function joinRoom(code) {
-    connectSocket();
-    socket.emit('joinLobby', code.value.toUpperCase().trim(), chosenCharacter, result => {
-
-    });
-    document.getElementById("coopCodeText").textContent = "Code: " + code.value.toUpperCase().trim();
-    document.getElementById("coopStartButton").disabled = true;
-}
-function createRoom() {
-    connectSocket();
-    let code = "";
-    if (!socket) { output.textContent = "Not connected"; return; }
-    else {
-        socket.emit('createLobby', difficulty, chosenCharacter, result => {
-            if (!result.ok) document.getElementById("coopCodeText").textContent = "ERROR";
-            else {
-                document.getElementById("coopCodeText").textContent = "Code: " + result.code;
-                document.getElementById("coopPlayerText").textContent = "Players: 1"
-                roomCode = result.code;
-                createdRoom = true;
-            }
-        });
-
-    }
-
 }

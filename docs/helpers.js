@@ -168,9 +168,87 @@ function SaveAndExit(){
 
 
 function MisprintRandom(){
-    return Math.pow(Math.random(),2*Math.log(misprintValue))*(misprintValue-1/misprintValue)+1/misprintValue;
+    let value= Math.pow(Math.random(),2*Math.log(misprintValue))*(misprintValue-1/misprintValue)+1/misprintValue;
+    return value;
 }
 function RPGScaling(){
     let value=Math.sqrt(Math.abs((player.x-1000)*(player.x-1000))+Math.abs((player.y-550)*(player.y-550)))/6500+1;
     return value;
+}
+function addRemoveButton(text, index){
+    list = document.querySelectorAll('[id="inventoryDisplay"]');
+    for (let i = 0; i < list.length; i++) {
+        list[i].style.border="";
+    }
+    text.style.border="5px solid red";
+    let button=document.createElement("button");
+    button.style.backgroundColor='#1aa7c4'
+    button.style.position='absolute';
+    button.style.left="90%";
+    button.style.transform=`translateX(-50%)`;
+    button.style.top=`7%`;
+    button.style.width=`15%`;
+    button.style.height=`10%`;
+    button.style.zIndex=`5`;
+    button.style.fontSize=`150%`;
+    button.style.fontFamily='black ops one'
+    button.style.textAlign='center';
+    button.id="inventoryDisplay";
+    button.textContent="Remove";
+    button.onmouseout=function(event){
+        button.style.backgroundColor='#1aa7c4'
+    }
+    button.onmouseover=function(event){
+        button.style.backgroundColor='#1090aa'
+    }
+    button.addEventListener('click' ,()=>
+        removeUpgrade(text, index, button)
+    );
+    document.body.appendChild(button);    
+}
+function removeUpgrade(text, index, button){
+    player.inventory[index].remove();
+    player.inventory.splice(index, 1);
+    text.remove();
+    button.remove();
+    
+    list = document.querySelectorAll('[id="inventoryDisplay"]');
+    for (let i = 0; i < list.length; i++) {
+        list[i].remove();
+    }
+    player.calculateUpgrades("upgradeRemoved");
+    player.displayInventory();
+}
+function setButtonInfo(button, left, top, width, height, backgroundColor, fontSize, fontFamily, id, innerText){
+    button.style.left=left;
+    button.style.top=top;
+    button.style.width=width;
+    button.style.height=height;
+    button.style.backgroundColor=backgroundColor;
+    button.style.fontSize=fontSize;
+    button.style.fontFamily=fontFamily;
+    button.id=id;
+    button.innerText=innerText;
+    button.style.zIndex=3;
+    button.style.position="absolute";
+    button.style.transform="translateX(-50%)";
+}
+function createUpgradeButton(button, left, top, id, value, hoverColor, normalColor){
+    button.onmouseover=function(event){
+        button.style.backgroundColor=hoverColor;
+    }
+    button.onmouseout=function(event){
+        button.style.backgroundColor=normalColor;
+    }
+    setButtonInfo(button, left, top, "15%", "30%", normalColor, "150%", "black ops one", id, value)
+    
+}
+function rollTier2UpgradeOdds(){
+    if(gameState.currentWave<=3)return false;
+    let randomNum=Math.random();
+    if(player.RPGCollectables.omenGlobe==true)randomNum/=1.5;
+    if(randomNum<Math.min(0.5,gameState.currentWave*0.075-0.225)){
+        return true;
+    }
+    return false;
 }

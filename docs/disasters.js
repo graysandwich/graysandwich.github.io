@@ -61,7 +61,7 @@ class Volcano{
         this.width=severity*250;
         this.height=severity*250;
         this.timer=timer-200;
-        this.reloadSpeed=(12/severity);
+        this.reloadSpeed=(8/severity);
         this.x=Math.random()*(mapBorders.rightBorder-mapBorders.leftBorder);
         this.y=Math.random()*(mapBorders.bottomBorder-mapBorders.topBorder);
         this.shootTimer=0;
@@ -202,7 +202,7 @@ class Avalanche{
         this.timer=timer-200;
         this.particleMoveTimer=300;
         this.particles=[];
-        this.reloadSpeed=8/severity;
+        this.reloadSpeed=10/severity;
         this.shootTimer=0;
         this.angle=Math.random()*2*Math.PI;
     }
@@ -275,7 +275,7 @@ class Blizzard{
         this.timer--;
         for(let i=0;i<gameState.enemies.length;i++){
             if(inBorder(gameState.enemies[i])){
-                gameState.enemies[i].slowCountdown=30;
+                gameState.enemies[i].statusEffects.slow=30;
             }
         }
         for(let i=0;i<players.length;i++){
@@ -285,12 +285,12 @@ class Blizzard{
         if(this.severity>0.4){
             for(let i=0;i<gameState.bullets.length;i++){
                 if(inBorder(gameState.bullets[i])){
-                    gameState.bullets[i].slowCountdown=30;
+                    gameState.bullets[i].statusEffects.slow=30;
                 }
             }
             for(let i=0;i<gameState.enemyBullets.length;i++){
                 if(inBorder(gameState.enemyBullets[i])){
-                    gameState.enemyBullets[i].slowCountdown=30;
+                    gameState.enemyBullets[i].statusEffects.slow=30;
                 }
             }
         }

@@ -19,13 +19,14 @@ class Bullet {
         this.height *= owner.projectileSizeMultiplier;
         this.frostbite = false;
         this.slowed = false;
-        this.slowCountdown = 0;
+        this.statusEffects={slow:-1};
+        this.statusEffects.slow = 0;
         this.index = 0;
         this.isFriendly=true;
     }
     move(enemies, gameState) {
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -82,8 +83,8 @@ class PiercingBullet extends Bullet {
     }
     move(enemies, gameState) {
 
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -132,11 +133,12 @@ class FrostBullet extends Bullet {
         }
         this.frostbite = true;
         this.hitEnemies = new Set();
+        this.leaveIcyTrails=false;
     }
     move(enemies, gameState) {
 
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -157,6 +159,9 @@ class FrostBullet extends Bullet {
                 this.hitEnemies.add(enemies[i]);
                 if (this.owner.iceBulletsPierce == false) {
                     this.dead = true;
+                }
+                if(this.leaveIcyTrails==true){
+                    gameState.bullets.push(new PlayerSlowPuddle(this));
                 }
             }
         }
@@ -281,14 +286,19 @@ class ProtectorBullet extends Bullet {
         owner.numProtectorBullets++;
         protectorBullets.push(this);
         //console.log(ProtectorBullet.protectorBullets[0]);
+        this.distanceToCenter=100;
+        this.addedDamage=0;
+        this.size=40;
+        this.level=1;
+        this.damageDealt=0;
     }
     move(enemies, gameState) {
         if(this.owner.dead==true){
             return;
         }
-        this.damage = this.owner.protectorDamage;
-        this.width = 40 * this.owner.projectileSizeMultiplier;
-        this.height = 40 * this.owner.projectileSizeMultiplier;
+        this.damage = this.owner.protectorDamage+this.addedDamage;
+        this.width = this.size * this.owner.projectileSizeMultiplier;
+        this.height = this.size * this.owner.projectileSizeMultiplier;
         if (this.owner.statusEffects.slow>=0) {
             this.angle += 0.07 / 3;
         }
@@ -296,8 +306,8 @@ class ProtectorBullet extends Bullet {
             this.angle += 0.07;
         }
         this.angle %= 2 * Math.PI;
-        this.offsetX = 100 * Math.cos(this.angle);
-        this.offsetY = 100 * Math.sin(this.angle);
+        this.offsetX = this.distanceToCenter * Math.cos(this.angle);
+        this.offsetY = this.distanceToCenter * Math.sin(this.angle);
         this.x = this.owner.x + this.offsetX;
         this.y = this.owner.y + this.offsetY;
 
@@ -317,14 +327,9 @@ class ProtectorBullet extends Bullet {
 
     }
     static Spacing(player, protectorBullets) {
-        let ourBullets = [];
-        for (let i in protectorBullets) {
-            if (protectorBullets[i].owner === player) {
-                ourBullets.push(protectorBullets[i]);
-            }
-        }
-        for (let i = 0; i < ourBullets.length; i++) {
-            ourBullets[i].angle = 2 * Math.PI / ourBullets.length * i;
+        console.log(protectorBullets)
+        for (let i = 0; i < protectorBullets.length; i++) {
+            protectorBullets[i].angle = 2 * Math.PI / protectorBullets.length * i;
         }
     }
 }
@@ -341,23 +346,30 @@ class PlayerShield extends Bullet {
         this.index = 5;
         this.owner.shieldMaxHealth = this.health;
         this.owner.shieldHealth = this.health;
+        this.iFrame=0;
     }
     move(enemies, gameState) {
         this.health = this.owner.shieldHealth;
         this.x = this.owner.x;
         this.y = this.owner.y;
         this.redTimer--;
+        this.iFrame--;
+        let found=false;
         for (let i = 0; i < enemies.length; i++) {
-            if (enemies[i].ignoreBullets == false && enemies[i].ignoreShield == false && RectCircleColliding(this, enemies[i], this.width / 2, this.x, this.y)) {
+            if (enemies[i].ignoreBullets == false && enemies[i].ignoreShield == false && RectCircleColliding(this, enemies[i], this.width / 2, this.x, this.y) && this.iFrame<=0) {
                 let angle = Math.atan2((enemies[i].y - this.owner.y), (enemies[i].x - this.owner.x));
                 this.redTimer = 5;
                 let damage = 1;
                 if (enemies[i].isBoss) {
                     damage = 3;
                 }
+                found=true;
                 this.takeDamage(damage, gameState.floatingObjects);
                 enemies[i].AddForce(10 * Math.cos(angle), 10 * Math.sin(angle));
             }
+        }
+        if(found){
+            this.iFrame=10;
         }
         for (let i = 0; i < gameState.enemyBullets.length; i++) {
             if (gameState.enemyBullets[i].ignoreShield == false && RectCircleColliding(this, gameState.enemyBullets[i], this.width / 2, this.x, this.y)) {
@@ -462,8 +474,8 @@ class BouncingBullet extends Bullet {
     move(enemies, gameState) {
         this.timer--;
 
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -544,8 +556,8 @@ class WindBullet extends Bullet {
     }
     move(enemies, gameState) {
 
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -563,7 +575,7 @@ class WindBullet extends Bullet {
             ) {
                 //console.log(enemies[i]+" "+this.damage);
                 let angle = Math.atan2((enemies[i].y - this.owner.y), (enemies[i].x - this.owner.x));
-                enemies[i].AddForce(5 * Math.cos(angle), 5 * Math.sin(angle));
+                enemies[i].AddForce(0.75*Math.cos(angle),  0.75*Math.sin(angle));
                 if (!this.hitEnemies.has(enemies[i])) {
                     enemies[i].takeDamage(this.damage, this, gameState);
                     this.hitEnemies.add(enemies[i]);
@@ -733,6 +745,34 @@ class PlayerBlackHole extends Bullet {
     }
 }
 
+class PlayerSlowPuddle extends Bullet {
+    constructor(owner) {
+        super(0,0,0, owner);
+        this.width = 100;
+        this.height = 100;
+        this.index = 16;
+        this.timer = 300;
+        this.width *= owner.owner.projectileSizeMultiplier;
+        this.height *= owner.owner.projectileSizeMultiplier;
+        console.log(this);
+    }
+    move(enemies, gameState) {
+        this.timer--;
+        for(let i=0;i<gameState.enemies.length;i++){
+            if (
+                (enemies[i].x - enemies[i].width / 2) < (this.x + this.width / 2) &&
+                (enemies[i].x + enemies[i].width / 2) > (this.x - this.width / 2) &&
+                (enemies[i].y - enemies[i].height / 2) < (this.y + this.height / 2) &&
+                (enemies[i].y + enemies[i].height / 2) > (this.y - this.height / 2) && enemies[i].ignoreBullets == false
+            ) {
+                //console.log(enemies[i]+" "+this.damage);
+                enemies[i].statusEffects.slow=Math.max(enemies[i].statusEffects.slow, 30);
+            }
+        }
+        if (this.timer == 0) this.dead = true;
+
+    }
+}
 
 
 
@@ -819,6 +859,10 @@ class Ability {
             this.indicator.color = "red";
         }
     }
+    Activate(ability){
+        this.indicator.Switch();
+        player.calculateUpgrades("abilityActivated", {ability:ability});
+    }
 }
 class BombIcon extends Ability {
     static version = 0;
@@ -873,7 +917,7 @@ class BombIcon extends Ability {
                 bullets.push(new PlayerNuke(vx, vy, player))
                 this.cooldown = 1200;
             }
-            this.indicator.Switch();
+            super.Activate(this);
         }
     }
 }
@@ -895,7 +939,7 @@ class TimeWarpIcon extends Ability {
                 this.cooldown = 1000;
                 player.statusEffects.timeStop=150;
             } 
-            this.indicator.Switch();
+            super.Activate(this);
         }
     }
 }
@@ -910,7 +954,7 @@ class BulletDeleterIcon extends Ability {
         let bullets=gameState.bullets
         if (this.cooldown <= 0) {
             this.cooldown = 800;
-            this.indicator.Switch();
+            super.Activate(this);
             bullets.push(new ExpandingCircle(player.x, player.y, player));
         }
     }
@@ -924,8 +968,8 @@ class ChangeModeIcon extends Ability {
     }
     Activate(player) {
         if (this.cooldown <= 0) {
-            this.cooldown = 60;
-            this.indicator.Switch();
+            this.cooldown = 30;
+            super.Activate(this);
             player.mode++;
             if (player.mode == 4) {
                 player.mode = 1;
@@ -940,7 +984,7 @@ class ChangeModeIcon extends Ability {
                 //this.image.src = "images/playerIceBullet.webp";
             }
             else {
-                player.attackSpeed = 30;
+                player.attackSpeed = 45;
                 //this.image.src = "images/playerWind.webp";
             }
         }
@@ -953,13 +997,13 @@ class NecromancyIcon extends Ability {
 
         //this.counterText = new AbilityIndicator();
         this.counterText = "0x";
-        this.counterTextX = (2000 - 750);
+        this.counterTextX = (2000 - 700);
         this.counterTextY = (55 + 60 * (numAbilities));
     }
     Activate(player) {
         if (this.cooldown <= 0) {
             this.cooldown = 600;
-            this.indicator.Switch();
+            super.Activate(this);
             player.Summon();
         }
     }
@@ -977,7 +1021,7 @@ class ShockwaveIcon extends Ability {
     Activate(player) {
         if (this.cooldown <= 0) {
             this.cooldown = 1000;
-            this.indicator.Switch();
+            super.Activate(this);
             gameState.bullets.push(new Shockwave(player.x, player.y, player));
         }
     }
@@ -1029,7 +1073,7 @@ class BlackHoleIcon extends Ability {
             bullets.push(new PlayerBlackHole(vx, vy, player))
             this.cooldown = 900;
             
-            this.indicator.Switch();
+            super.Activate(this);
         }
     }
 }
@@ -1055,7 +1099,7 @@ class BuildIcon extends Ability {
     Activate(player, gameState) {
         if (this.cooldown <= 0) {
             this.cooldown = this.maxCooldown;
-            this.indicator.Switch();
+            super.Activate(this);
             player.Build(gameState.players, this.index);
         }
     }
@@ -1068,11 +1112,11 @@ class BuildIconIndicator {
     constructor(size) {
         this.width = 50;
         this.height = 50;
-        this.x = (2000 - 800);
+        this.x = (2000 - 750);
         this.y = (40);
 
         this.text = "X";
-        this.textX = (2000 - 760);
+        this.textX = (2000 - 700);
         this.textY = (55);
 
     }
@@ -1081,11 +1125,11 @@ class RebirthsIcon {
     constructor(size) {
         this.width = 50;
         this.height = 50;
-        this.x = (2000 - 800);
+        this.x = (2000 - 750);
         this.y = (40);
 
         this.text = "X";
-        this.textX = (2000 - 760);
+        this.textX = (2000 - 700);
         this.textY = (55);
 
     }
@@ -1274,7 +1318,6 @@ class Player {
         this.frostProjectileCooldown = 60;
         this.frostProjectileMaxCooldown = 80;
         this.laserProjectiles = 0;
-        this.slowCountdown = 0;
         this.attackSpeed = 30;
         this.bulletCooldown = 0;
         this.siphon = 0;
@@ -1333,22 +1376,20 @@ class Player {
         this.regenerationTimer=30;
         this.regenerationAbilityCooldown=0;
         this.boughtUpgrades = new Array(100);
+        this.inventory=[];
         this.RPGCollectables={omenGlobe:false, cloner:false, brewingStand:false};
         this.cloneDamageCountdown=20;
         this.ignoreBullets=false;
         this.isFriendly=true;
         this.isWall=false;
+        this.bombXPMultiplier=1;
     
-        let RESTRICTEDUPGRADES = [17, 18, 19, 20, 22, 23, 24, 25, 27, 28, 31, 32, 33, 34, 35, 36, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54];
 
         for (let i = 0; i < this.boughtUpgrades.length; i++) {
             this.boughtUpgrades[i] = 0;
         }
         if (typeof window === "undefined") {
             this.boughtUpgrades[11] = 1;
-        }
-        for (let i = 0; i < RESTRICTEDUPGRADES.length; i++) {
-            this.boughtUpgrades[RESTRICTEDUPGRADES[i]] = 1;
         }
     }
     reset(){
@@ -1377,6 +1418,8 @@ class Player {
         damage *= this.damageTakenMultiplier;
         if (bullet.id) damage *= this.collisionDamageMultiplier;
         damage=Math.round(damage*100)/100;
+        let info={damage:damage, bullet:bullet};
+        this.calculateUpgrades("damageTaken", info);
         this.health -= damage;
 
         //console.log(this.health+" health");
@@ -1425,6 +1468,7 @@ class Player {
     act(enemies, bullets, floatingObjects, gameState) {
         if (this.frostProjectiles > 0 && this.frostProjectileCooldown <= 0) {
             this.frostProjectileCooldown = this.frostProjectileMaxCooldown;
+            let bullet;
             if (enemies.length > 0) {
                 let closestEnemy = -1;
                 let enemyDist = 999999;
@@ -1464,20 +1508,24 @@ class Player {
                         }
                         //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
                     }
-                    bullets[bullets.length] = new FrostBullet(vx, vy, 1, this);
+                    bullet= new FrostBullet(vx, vy, 1, this);
                 }
                 else {
-                    bullets[bullets.length] = new FrostBullet(5, 0, 1, this);
+                    bullet= new FrostBullet(5, 0, 1, this);
                 }
 
             }
             else {
-                bullets[bullets.length] = new FrostBullet(5, 0, 1, this);
+                bullet= new FrostBullet(5, 0, 1, this);
             }
+            
+            player.calculateUpgrades("bulletCreated", {bullet:bullet});
+            bullets.push(bullet);
 
         }
         if (this.bouncingProjectiles > 0 && this.bouncingProjectileCooldown <= 0) {
             this.bouncingProjectileCooldown = this.bouncingProjectileMaxCooldown;
+            let bullet;
             if (enemies.length > 0) {
                 let closestEnemy = -1;
                 let enemyDist = 999999;
@@ -1517,23 +1565,28 @@ class Player {
                         }
                         //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
                     }
-                    bullets[bullets.length] = new BouncingBullet(vx, vy, this.bouncingBulletDamage, this);
+                    bullet = new BouncingBullet(vx, vy, this.bouncingBulletDamage, this);
                 }
                 else {
-                    bullets[bullets.length] = new BouncingBullet(10, 0, this.bouncingBulletDamage, this);
+                    bullet = new BouncingBullet(10, 0, this.bouncingBulletDamage, this);
                 }
 
             }
             else {
-                bullets[bullets.length] = new BouncingBullet(10, 0, this.bouncingBulletDamage, this);
+                bullet = new BouncingBullet(10, 0, this.bouncingBulletDamage, this);
             }
+            
+            player.calculateUpgrades("bulletCreated", {bullet:bullet});
+            bullets.push(bullet);
 
         }
         if (this.windProjectiles > 0 && chosenCharacter != 4 && this.windProjectileCooldown < 0) {
             this.windProjectileCooldown = 60;
             let angle = 0;
             for (let i = 0; i < this.windProjectiles; i++) {
-                let temp = new WindBullet(10 * Math.cos(angle), 10 * Math.sin(angle), 0, this);
+                let temp = new WindBullet(10 * Math.cos(angle), 10 * Math.sin(angle), 1, this);
+                
+                player.calculateUpgrades("bulletCreated", {bullet:temp});
                 bullets[bullets.length] = temp;
                 angle += 2 * Math.PI / Math.ceil(this.windProjectiles);
             }
@@ -1652,6 +1705,85 @@ class Player {
         if (gamemode == 4 || gamemode == 6) return;
         this.currentExp += amount * this.xpMultiplier;
     }
+    displayInventory(){
+        for(let i=this.inventory.length-1;i>=0;i--){
+            if(this.inventory[i] instanceof AddShield && this.shieldHealth<=0){
+                this.inventory.splice(i,1);
+                player.boughtUpgrades[14]=0;
+            }
+            else if(this.inventory[i] instanceof AddRebirth && this.rebirth==0){
+                boughtTier2Upgrades[this.inventory[i].index]=0;
+                this.inventory.splice(i,1);
+            }
+            else if(this.inventory[i].dead==true){
+                this.inventory[i].remove();
+                this.inventory.splice(i,1);
+            }
+        }
+        for(let i=0;i<this.inventory.length;i++){
+            let text=document.createElement("button");
+            text.style.position='absolute';
+            text.style.left=`${i*14+8}%`;
+            text.style.transform=`translateX(-50%)`;
+            text.style.top=`70%`;
+            text.style.width=`12%`;
+            text.style.height=`28%`;
+            text.style.zIndex=`4`;
+            text.style.fontSize=`150%`;
+            text.style.fontFamily='black ops one'
+            text.textContent=this.inventory[i].getName();
+            text.style.textAlign='center';
+            text.id="inventoryDisplay";
+            let normalColor="";
+            let hoverColor="";
+            if(this.inventory[i].tier==1){
+                normalColor="#1aa7c4";
+                hoverColor="#1090aa";
+            }
+            else if(this.inventory[i].tier==2){
+                normalColor="#cac222"
+                hoverColor="#bcb425"
+            }
+            text.style.backgroundColor=normalColor
+            text.onmouseout=function(event){
+                text.style.backgroundColor=normalColor;
+            }
+            text.onmouseover=function(event){
+                text.style.backgroundColor=hoverColor;
+            }
+            text.addEventListener('click' ,()=>
+                addRemoveButton(text, i)
+            )
+            console.log(this.inventory[i].image);
+            if(this.inventory[i].image)text.innerHTML+=`<image src="${this.inventory[i].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+
+            document.body.appendChild(text);
+        }
+        let text=document.createElement("div");
+        text.style.position='absolute';
+        text.style.left=`${screen.width / 2}px`;
+        text.style.transform=`translateX(-50%)`;
+        text.style.top=`60%`;
+        text.style.width=`100%`;
+        text.style.height=`10%`;
+        text.style.zIndex=`3`;
+        text.style.fontSize=`250%`;
+        text.style.fontFamily='black ops one'
+        text.textContent="Current Upgrades:";
+        text.style.textAlign='center';
+        text.id="inventoryDisplay";
+        text.style.color="white";
+        text.style.backgroundColor="black";
+        if(this.inventory.length==7){
+            text.textContent="Upgrade slots are full! Remove an upgrade before adding more."
+        }
+        document.body.appendChild(text);
+    }
+    calculateUpgrades(type, otherInfo){
+        for(let i=0;i<this.inventory.length;i++){
+            this.inventory[i].calculate(type, otherInfo);
+        }
+    }
 }
 class BasicPlayer extends Player {
     constructor(health) {
@@ -1672,6 +1804,7 @@ class BasicPlayer extends Player {
         for (let i = 0; i < this.projectiles; i++) {
             let temp = new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
             bullets[bullets.length] = temp;
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
             angle += 2 * Math.PI / Math.round(this.projectiles);
         }
     }
@@ -1714,7 +1847,9 @@ class TankPlayer extends Player {
 
         let angle = 0;
         for (let i = 0; i < this.projectiles; i++) {
-            bullets[bullets.length] = new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            let temp= new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
+            bullets.push(temp);
             angle += 2 * Math.PI / this.projectiles;
         }
     }
@@ -1742,7 +1877,9 @@ class HealerPlayer extends Player {
 
         let angle = 0;
         for (let i = 0; i < this.projectiles; i++) {
-            bullets[bullets.length] = new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            let temp=new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
+            bullets.push(temp);
             angle += 2 * Math.PI / this.projectiles;
         }
     }
@@ -1770,7 +1907,7 @@ class HealerPlayer extends Player {
     //         this.dead = true;
     //     }
     //     if (bullet.frostbite) {
-    //         this.slowCountdown = 120;
+    //         this.statusEffects.slow = 120;
     //     }
     //     this.redTimer = 10;
     // }
@@ -1794,7 +1931,7 @@ class MagePlayer extends Player {
         this.boughtUpgrades[20] = 0;
         this.boughtUpgrades[22] = 0;
         this.fireDamage = 0.5;
-        this.tornadoDamage = 0;
+        this.tornadoDamage = 1;
         let temp = new ChangeModeIcon(50, abilityIcons.length)
         this.abilities.push(temp);
         abilityIcons.push(temp);
@@ -1833,7 +1970,9 @@ class MagePlayer extends Player {
                         vx = 7 * Math.cos(angle);
                         vy = 7 * Math.sin(angle);
                     }
-                    bullets[bullets.length] = new PlayerFire(vx, vy, this.fireDamage, this);
+                    let temp = new PlayerFire(vx, vy, this.fireDamage, this);
+                    player.calculateUpgrades("bulletCreated", {bullet:temp});
+                    bullets.push(temp);
                 }
 
             }
@@ -1851,6 +1990,7 @@ class MagePlayer extends Player {
                 temp.width *= this.projectileSizeMultiplier;
                 temp.height *= this.projectileSizeMultiplier;
                 bullets[bullets.length] = temp;
+                player.calculateUpgrades("bulletCreated", {bullet:temp});
                 angle += 2 * Math.PI / 4;
             }
         }
@@ -1859,6 +1999,7 @@ class MagePlayer extends Player {
             for (let i = 0; i < this.projectiles; i++) {
                 let temp = new WindBullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.tornadoDamage, this);
                 bullets[bullets.length] = temp;
+                player.calculateUpgrades("bulletCreated", {bullet:temp});
                 angle += 2 * Math.PI / Math.ceil(this.projectiles);
             }
         }
@@ -1866,9 +2007,11 @@ class MagePlayer extends Player {
 }
 function drawPheonixIcon(icon, image) {
     ctx.save();
-    ctx.drawImage(image, icon.x - icon.width / 2, icon.y - icon.height / 2, icon.width, icon.height);
     ctx.font = "50px Black Ops One";
-    ctx.fillStyle = "red"
+    let textWidth= ctx.measureText(icon.text).width;
+    ctx.drawImage(image, icon.x - icon.width / 2-textWidth, icon.y - icon.height / 2, icon.width, icon.height);
+    ctx.fillStyle = "red";
+    ctx.textAlign="right";
     ctx.fillText(icon.text, icon.textX, icon.textY);;
     ctx.restore();
 }
@@ -1903,6 +2046,7 @@ class PheonixPlayer extends Player {
         for (let i = 0; i < this.projectiles; i++) {
             let temp = new PiercingBullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
             bullets[bullets.length] = temp;
+                player.calculateUpgrades("bulletCreated", {bullet:temp});
             angle += 2 * Math.PI / this.projectiles;
         }
     }
@@ -1939,6 +2083,7 @@ class NecromancerPlayer extends Player {
                     let temp = new SummonedEnemy(this.summonQueue[0][0], this.summonQueue[0][1], this.summonQueue[0][2], this.summonQueue[0][3], this);
                     temp.x = this.x;
                     temp.y = this.y;
+                    this.calculateUpgrades("soulSpawned", {bullet:temp});
                     bullets.push(temp);
                     this.summonQueue.splice(0, 1);
                 }
@@ -1956,6 +2101,7 @@ class NecromancerPlayer extends Player {
             let temp = new SummonedEnemy(2, 3, 50, 0, this);
             temp.x = this.x;
             temp.y = this.y;
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
             bullets.push(temp);
         }
 
@@ -2062,6 +2208,7 @@ class BuilderPlayer extends Player {
         let angle = 0;
         for (let i = 0; i < this.projectiles; i++) {
             let temp = new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
             bullets.push(temp);
             angle += 2 * Math.PI / this.projectiles;
         }
@@ -2147,7 +2294,7 @@ class BuilderPlayerSentry extends Player {
                     vx = 10 * Math.cos(angle);
                     vy = 10 * Math.sin(angle);
                 }
-                let temp=new Bullet(vx, vy, 1, this.owner);
+                let temp=new Bullet(vx, vy, 1, this);
                 temp.x=this.x;
                 temp.y=this.y;
                 temp.width*=2;
@@ -2187,7 +2334,7 @@ class BuilderPlayerDamageAura extends Player {
         this.isPlayer=false;
         this.shootTimer=0;
         this.numBolts=numBolts;
-        this.owner=owner;
+        this.owner=this;
         this.damageAuraHeight=200*(1+numBolts/5);
         this.damageAuraWidth=200*(1+numBolts/5);
         this.iFrame=0;
@@ -2242,7 +2389,7 @@ class BuilderPlayerHealStation extends Player {
         this.isPlayer=false;
         this.shootTimer=0;
         this.numBolts=numBolts;
-        this.owner=owner;
+        this.owner=this;
         this.healAuraHeight=400;
         this.healAuraWidth=400;
         this.iFrame=0;
@@ -2272,13 +2419,12 @@ class BuilderPlayerHealStation extends Player {
             }
         }
         else{
-            if(this.iFrame<=0 && RectCircleColliding(this, player,this.healAuraLength,this.x, this.y)){
+            if(this.iFrame<=0 && RectCircleColliding(this, player,this.healAuraHeight,this.x, this.y) && this.healTimer<=0){
                 player.Heal(1, gameState.floatingObjects);
-                this.healTimer=10;
                 found=true;
             }
             if(found){
-                this.iFrame=Math.max(8,180/this.numBolts);
+                this.healTimer=Math.max(8,180/this.numBolts);
             }
         }
         for(let i=0;i<gameState.enemies.length;i++){
@@ -2312,7 +2458,7 @@ class BuilderPlayerLaserTower extends Player {
         this.isPlayer=false;
         this.shootTimer=0;
         this.numBolts=numBolts;
-        this.owner=owner;
+        this.owner=this;
         this.iFrame=0;
         this.damage=1;
 
@@ -2333,13 +2479,13 @@ class BuilderPlayerLaserTower extends Player {
 
             let distanceToLine = Math.abs(dx * Math.sin(-Math.PI / 2) - dy * Math.cos(-Math.PI / 2));
 
-            if (enemies[i].ignoreBullets == false && distanceToLine < (5+this.numBolts*5) + enemies[i].width / 2 && Math.abs(enemies[i].y-this.y)<2000) {
+            if (enemies[i].ignoreBullets == false && distanceToLine < (5+this.numBolts*5)/2 + enemies[i].width / 2 && Math.abs(enemies[i].y-this.y)<2000) {
                 enemies[i].takeDamage(this.damage, this, gameState);
                 this.iFrame = 15;
             }
             let distanceToLine2 = Math.abs(dx * Math.sin(0) - dy * Math.cos(0));
 
-            if (enemies[i].ignoreBullets == false && distanceToLine2 < (5+this.numBolts*5) + enemies[i].width / 2 && Math.abs(enemies[i].x-this.x)<2000) {
+            if (enemies[i].ignoreBullets == false && distanceToLine2 < (5+this.numBolts*5)/2 + enemies[i].width / 2 && Math.abs(enemies[i].x-this.x)<2000) {
                 enemies[i].takeDamage(this.damage, this, gameState);
                 this.iFrame = 15;
             }
@@ -2392,10 +2538,8 @@ class ShapeshifterPlayer extends Player {
             boughtTier2Upgrades[11]=0;
             boughtTier2Upgrades[12]=0;
             boughtTier2Upgrades[13]=0;
-            for(let i=0;i<10;i++){
-                boughtTier2Upgrades[i]=1;
-            }
         }
+        boughtTier2Upgrades[8]=1;
         //39
     }
     act(enemies, bullets, floatingObjects, gameState) {
@@ -2452,6 +2596,7 @@ class ShapeshifterPlayer extends Player {
         let angle = 0;
         for (let i = 0; i < this.projectiles; i++) {
             let temp = new Bullet(10 * Math.cos(angle), 10 * Math.sin(angle), this.damage, this);
+            player.calculateUpgrades("bulletCreated", {bullet:temp});
             bullets.push(temp);
             angle += 2 * Math.PI / this.projectiles;
         }
@@ -2582,7 +2727,6 @@ class Enemy {
         this.ignoreShield = false;
         this.giveXP = true;
         this.redTimer = 0;
-        this.slowCountdown = -1;
         this.canSiphon = true;
         this.accelerationX = 0;
         this.accelerationY = 0;
@@ -2594,7 +2738,8 @@ class Enemy {
         this.killCredit = null;
         this.ignoreKnockback = false;
         this.naturallyGenerating=false;
-        
+        this.statusEffects={slow:-1, weaken:-1, strength:-1, invincibility:-1, speed:-1, blindness:-1, regeneration:-1,timeStop:-1, stun:-1};
+
         if (this.isBoss) this.ignoreKnockback = true;
         if(typeof window!=="undefined"){
             if(gamemode==8){
@@ -2607,20 +2752,6 @@ class Enemy {
                 }
             }
             let multiplier=1;
-            switch(gameState.currentWave){
-                case 8:
-                    multiplier=1.2;
-                    break;
-                case 9:
-                    multiplier=1.5;
-                    break;
-                case 10:
-                    multiplier=1.9;
-                    break;
-                case 11:
-                    multiplier=2.4;
-                    break;
-            }
             multiplier*=enemyHealthMultiplier;
             this.health*=multiplier;
         }
@@ -2632,7 +2763,7 @@ class Enemy {
         //console.log(this.image);
     }
     move(players, gameState, enemies) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speed /= 2;
         }
         if (this.speedTimer > 0) {
@@ -2685,29 +2816,35 @@ class Enemy {
         if(this.y>mapBorders.topBorder && this.y<mapBorders.bottomBorder){
             this.y += this.accelerationY;
         }
-        this.accelerationX /= 1.05;
-        this.accelerationY /= 1.05;
-        this.knockbackIFrame--;
-        this.teleportCooldown--;
         //console.log(this.redTimer);
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speed *= 2;
-            this.slowCountdown--;
         }
         if (this.speedTimer > 0) {
             this.speed /= 2;
-            this.speedTimer--;
         }
+        
         if(typeof window !== "undefined")this.speed/=enemySpeedMultiplier;
-        if (this.redTimer > 0) this.redTimer--;
-        this.healTimer--;
         if(typeof window !=="undefined" && Math.hypot(player.x-this.x,player.y-this.y)>5000 && this.isBoss==false && this.structureEnemy==false){
             this.dead=true;
             this.giveXP=false;
             this.killCredit=null;
         }
     }
+    Cooldowns(){
+        
+        this.accelerationX /= 1.08;
+        this.accelerationY /= 1.08;
+        this.knockbackIFrame--;
+        this.teleportCooldown--;
+        if (this.redTimer > 0) this.redTimer--;
+        this.healTimer--;
 
+            this.speedTimer--;
+        for(let id in this.statusEffects){
+            this.statusEffects[id]--;
+        }
+    }
     checkForCollisions(players, gameState) {
         if (players.length == 0) return;
         for (let id = 0; id < players.length; id++) {
@@ -2779,7 +2916,6 @@ class Enemy {
     special() {
     }
     timer(){
-
     }
     SelfDestruct(){
 
@@ -2789,6 +2925,9 @@ class Enemy {
         if(!bullet.owner && typeof window !=="undefined"){
             bullet.owner=player;
         }
+        let info={damage:damage, bullet:bullet, enemy:this};
+        player.calculateUpgrades("dealDamage", info);
+        damage=info.damage;
         damage = damage * bullet.owner.damageMultiplier;
         if(bullet.owner.statusEffects.weaken>0){
             damage/=2;
@@ -2796,14 +2935,14 @@ class Enemy {
         if(bullet.owner.statusEffects.strength>0){
             damage*=2;
         }
-        if (this.slowCountdown > 0) damage *= bullet.owner.slowedDamageMultiplier
+        if (this.statusEffects.slow > 0) damage *= bullet.owner.slowedDamageMultiplier
         if (damage == 0) return
         damage=Math.round(damage*100)/100;
         this.health -= damage;
         //console.log(this.health);
 
         if (bullet.frostbite) {
-            this.slowCountdown = 200;
+            this.statusEffects.slow = 200;
             gameState.floatingObjects.push(new FloatingObject(this.x - this.width / 2 + Math.random() * this.width, this.y, damage, "cyan"));
         }
         else {
@@ -2816,6 +2955,7 @@ class Enemy {
         if (this.dead) {
             //enemies[index].image.remove();
             this.killCredit = bullet.owner;
+            this.killSource=bullet;
             if (this.shield) {
                 this.shield.dead = true;
             }
@@ -2887,7 +3027,7 @@ function drawEnemy(enemy, image, showHealthBars, rotated) {
         ctx.fillStyle = 'rgba(84, 0, 0, 0.6)';
         ctx.fillRect(x - enemy.width / 2, y - enemy.height / 2, enemy.width, enemy.height);
     }
-    else if (enemy.slowCountdown > 0) {
+    else if (enemy.statusEffects.slow > 0) {
         ctx.drawImage(image, x - enemy.width / 2, y - enemy.height / 2, enemy.width, enemy.height);
         ctx.globalCompositeOperation = 'multiply';
         ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -2918,7 +3058,7 @@ class ShooterEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBulletsArray) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -2971,7 +3111,7 @@ class AimingEnemy extends Enemy {
             }
         }
         let player = players[minDistID];
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3049,7 +3189,7 @@ class HomingEnemy extends Enemy {
         this.timer(enemyBulletsArray);
     }
     timer(enemyBulletsArray) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3088,7 +3228,7 @@ class TrapperEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3138,8 +3278,7 @@ class ZombieEnemy extends Enemy {
             super.move(players, floatingObjects, enemies);
         }
         else {
-            this.redTimer--;
-            this.healTimer--;
+            
         }
     }
     takeDamage(bullet, owner, gameState) {
@@ -3211,7 +3350,7 @@ class EnemyShield extends Enemy {
         this.x = this.owner.x + this.offsetX;
         this.y = this.owner.y + this.offsetY;
         this.healTimer--;
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         if (this.owner == null || this.owner.dead == true) {
             this.dead = true;
         }
@@ -3242,7 +3381,7 @@ class ChargingEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer() {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3258,7 +3397,6 @@ class ChargingEnemy extends Enemy {
             this.speed = 1;
             //this.image.src = 'images/chargingEnemy.webp';
         }
-        this.redTimer--;
         this.chargeTimer--;
 
     }
@@ -3277,7 +3415,7 @@ class ChargingEnemy extends Enemy {
         let player = players[minDistID];
         this.healTimer--;
         if (this.chargeTimer > 0) {
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.x += this.vx * 4;
                 this.y += this.vy * 4;
             }
@@ -3314,7 +3452,7 @@ class ChargingEnemy extends Enemy {
                 }
             }
 
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.x += this.vx;
                 this.y += this.vy;
             }
@@ -3331,8 +3469,6 @@ class ChargingEnemy extends Enemy {
         if(this.y>mapBorders.topBorder && this.y<mapBorders.bottomBorder){
             this.y += this.accelerationY;
         }
-        this.accelerationX /= 1.05;
-        this.accelerationY /= 1.05;
         super.checkForCollisions(players, floatingObjects);
     }
     special() {
@@ -3359,7 +3495,7 @@ class GhostEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer() {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3404,7 +3540,7 @@ class PoisonEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3456,7 +3592,7 @@ class BlackHoleEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3504,7 +3640,7 @@ class MimicEnemy extends Enemy {
     }
     timer() {
         this.trollTimer--;
-        this.redTimer--;
+        
     }
     special() {
         this.timer();
@@ -3519,7 +3655,7 @@ class MimicEnemy extends Enemy {
             if (this.speedTimer > 0) {
                 this.speed *= 2;
             }
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.speed /= 2;
             }
             if (distanceX == 0) {
@@ -3546,7 +3682,7 @@ class MimicEnemy extends Enemy {
                 }
                 //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
             }
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.speed *= 2;
             }
             if (this.speedTimer > 0) {
@@ -3602,7 +3738,7 @@ class BuilderEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets, players, enemies) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3655,9 +3791,7 @@ class EnemyWall extends Enemy {
         this.act(players);
     }
     act(players) {
-        this.redTimer--;
         this.healTimer--;
-        this.slowCountdown--;
         this.timer--;
         for (let id = 0; id < players.length; id++) {
             let player = players[id];
@@ -3694,6 +3828,7 @@ class EnemyWall extends Enemy {
         ctx.restore();
     }
     move(players) {
+        
         
         if(typeof window !=="undefined" && Math.hypot(player.x-this.x,player.y-this.y)>5000 && this.isBoss==false && this.structureEnemy==false){
             this.dead=true;
@@ -3735,7 +3870,7 @@ class WindupEnemy extends Enemy {
         this.speed = savedSpeed;
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -3841,7 +3976,7 @@ class SpawnerEnemy extends Enemy {
         if (!this.releasing) super.move(players, gameState, enemies);
     }
     timer(enemies) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -4082,7 +4217,7 @@ class MachineGunEnemy extends Enemy {
         if (players.length == 0) return;
         let player = FindClosestPlayer(this.x, this.y, players);
         this.angle = Math.atan2((player.y - this.y), (player.x - this.x));
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -4162,8 +4297,8 @@ class SmokeBombEnemy extends Enemy {
 
     move(players, floatingObjects, enemies) {
         this.iFrame--;
-        this.redTimer--;
-        this.slowCountdown--;
+        
+        
         if (this.isMoving) {
             let distanceX = Math.abs(this.x - this.targetX);
             let distanceY = Math.abs(this.y - this.targetY);
@@ -4174,7 +4309,7 @@ class SmokeBombEnemy extends Enemy {
             if (this.speedTimer > 0) {
                 this.speed *= 2;
             }
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.speed /= 2;
             }
             if (distanceX == 0) {
@@ -4201,7 +4336,7 @@ class SmokeBombEnemy extends Enemy {
                 }
                 //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
             }
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.speed *= 2;
             }
             if (this.speedTimer > 0) {
@@ -4266,7 +4401,7 @@ class SplitterEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -4312,7 +4447,7 @@ class TeleporterEnemy extends Enemy {
     }
     takeDamage(bullet, owner, gameState) {
         super.takeDamage(bullet, owner, gameState);
-        let player = owner;
+        let player = owner.owner;
         let distanceX = player.x - this.x;
         let distanceY = player.y - this.y;
         let distance = distanceX * distanceX + distanceY * distanceY;
@@ -4345,7 +4480,7 @@ class IceEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -4486,7 +4621,7 @@ class ForcefieldShield extends Enemy{
         }
         this.knockbackIFrame--;
         this.redTimer=0;
-        this.slowCountdown--;
+        this.statusEffects.slow--;
     }
     Heal(){
 
@@ -4522,7 +4657,7 @@ class AlchemistEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets,enemies){
-        if(this.slowCountdown>0){
+        if(this.statusEffects.slow>0){
             this.shootTimer-=0.5;
         }
         else{
@@ -4608,7 +4743,7 @@ class CalculusEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets,players){
-        if(this.slowCountdown>0){
+        if(this.statusEffects.slow>0){
             this.shootTimer-=0.5;
         }
         else{
@@ -4638,6 +4773,7 @@ class CalculusEnemy extends Enemy {
         this.timer(enemyBullets,players);
     }
     takeDamage(bullet, owner, gameState){
+        if(this.dead)return;
         super.takeDamage(bullet, owner, gameState);
         if(this.dead){
             let temp=new CalculusEnemySmallClone(1.5,10);
@@ -4669,7 +4805,7 @@ class CalculusEnemySmallClone extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets,players){
-        if(this.slowCountdown>0){
+        if(this.statusEffects.slow>0){
             this.shootTimer-=0.5;
         }
         else{
@@ -4721,7 +4857,7 @@ class CalculusEnemyBigClone extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets,players){
-        if(this.slowCountdown>0){
+        if(this.statusEffects.slow>0){
             this.shootTimer-=0.5;
         }
         else{
@@ -4770,7 +4906,7 @@ class PortalEnemy extends Enemy {
         //console.log(this.shootTimer);
     }
     timer(enemyBullets,players){
-        if(this.slowCountdown>0){
+        if(this.statusEffects.slow>0){
             this.shootTimer-=0.5;
         }
         else{
@@ -4871,6 +5007,103 @@ class EnemyPortal{
 
     }
 }
+class JumpingEnemy extends Enemy {
+    //Idea: shoots portals
+    constructor(speed, health) {
+        super(speed, health);
+        this.index = 27;
+        this.value=250;
+        this.reloadSpeed=300;
+        this.shootTimer=100;
+        this.width=100;
+        this.height=100;
+     
+        this.doesKnockback=true;
+        
+        if(typeof window !== "undefined" && gamemode==7){
+            this.reloadSpeed*=MisprintRandom();
+            this.reloadSpeed=Math.max(this.reloadSpeed, 75);
+        }
+        this.isJumping=false;
+        this.storedVX=0;
+        this.storedVY=0;
+        this.playerLastFrame=[0,0];
+        this.isTargeting=false;
+        this.chargingTimer=0;
+        //console.log(this.shootTimer);
+    }
+    timer(enemyBullets,players){
+        this.chargingTimer--;
+        if(this.statusEffects.slow>0){
+            this.shootTimer-=0.5;
+        }
+        else{
+            this.shootTimer--;
+        }
+        if(this.shootTimer<=0 && this.isTargeting==false){
+            this.isTargeting=true;
+            if (players.length == 0) return;
+            let player = FindClosestPlayer(this.x, this.y, players);
+            this.playerLastFrame=[player.x, player.y];
+        }
+        else if(this.shootTimer<=0 && this.isTargeting==true){
+            this.shootTimer=this.reloadSpeed;
+            this.isTargeting=false;        
+            let playerSpeed=[player.x-this.playerLastFrame[0], player.y-this.playerLastFrame[1]];
+            let playerNextX=player.x+playerSpeed[0]*60;
+            let playerNextY=player.y+playerSpeed[1]*60;
+            let distanceX = playerNextX - this.x;
+            let distanceY = playerNextY - this.y;
+            let distance = Math.sqrt(distanceX * distanceX + distanceY * distanceY);
+            let vx = 0;
+            let vy = 0;
+
+            if (distance > 0) {
+                let angle = Math.atan2(distanceY, distanceX);
+                if(distance<13*60){
+                    vx=distanceX/60;
+                    vy=distanceY/60;
+                }
+                else{
+                    vx = 13 * Math.cos(angle);
+                    vy = 13 * Math.sin(angle);
+                }
+            }
+            this.storedVX=vx;
+            this.storedVY=vy;
+            this.chargingTimer=60;
+            this.ignoreBullets=true;
+
+        }
+    }
+    move(players, floatingObjects, enemies){
+        if(this.shootTimer<54 && this.shootTimer>0){
+            let oldSpeed=this.speed;
+            this.speed=0;
+            super.move(players,floatingObjects,enemies);
+            this.speed=oldSpeed;
+        }
+        else if(this.chargingTimer<0){
+            super.move(players, floatingObjects, enemies);         
+            this.ignoreBullets=false;  
+        }
+        else{
+            this.x+=this.storedVX;
+            this.y+=this.storedVY;   
+            if(this.chargingTimer>30){
+                this.width+=2;
+                this.height+=2;
+            }     
+            else{
+                this.width-=2;
+                this.height-=2;
+            }
+        }
+    }
+    special(enemyBullets, players, enemies, bullets, floatingObjects) {
+        this.timer(enemyBullets,players);
+    }
+}
 
 function drawMachineGunEnemy(enemy, image, angle, showHealthBars) {
     if (enemy.dead) return;
@@ -4906,7 +5139,7 @@ function drawMachineGunEnemy(enemy, image, angle, showHealthBars) {
         ctx.arc(0, 0, enemy.width / 2, 0, Math.PI * 2);
         ctx.fill();
     }
-    else if (enemy.slowCountdown > 0) {
+    else if (enemy.statusEffects.slow > 0) {
         ctx.drawImage(image, -enemy.width / 2, -enemy.height / 2, enemy.width, enemy.height);
 
         ctx.globalCompositeOperation = 'multiply';
@@ -4963,19 +5196,19 @@ class Boss extends Enemy{
         if(typeof window !== "undefined"){
             switch(gameState.currentWave){
                 case 5:
-                    this.health*=1.5;
+                    this.health*=1.4;
                     break;
                 case 8:
-                    this.health*=2;
+                    this.health*=1.8;
                     break;
                 case 9:
-                    this.health*=1.5;
+                    this.health*=1.4;
                     break;
                 case 10:
-                    this.health*=2;
+                    this.health*=1.8;
                     break;
                 case 11:
-                    this.health*=2;
+                    this.health*=1.8;
                     break;
             }
         }
@@ -5027,7 +5260,7 @@ class LaserBoss extends Boss {
     timer(enemyBullets, players) {
         this.speedTimer--;
         if (this.stage > 0) {
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.stageTimer += 0.5;
             }
             else {
@@ -5045,7 +5278,7 @@ class LaserBoss extends Boss {
         if (this.speedTimer <= 0) {
             this.speed = 1;
         }
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -5109,7 +5342,7 @@ class IceBoss extends Boss {
 
     }
     timer(enemyBullets, players, filler, bullets) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -5128,7 +5361,7 @@ class IceBoss extends Boss {
             let player = players[id];
             if (RectCircleColliding(this, player, this.frostAuraHeight/2, this.x, this.y)) {
                 if(player.statusEffects)player.statusEffects.slow = 30;
-                else player.slowCountdown=30;
+                else player.statusEffects.slow=30;
             }
             for (let i = 0; i < bullets.length; i++) {
                 if (RectCircleColliding(this, bullets[i], this.frostAuraHeight/2, this.x, this.y)) {
@@ -5166,7 +5399,7 @@ class IceBoss extends Boss {
             ctx.fillStyle = 'rgba(255, 80, 80, 0.6)';
             ctx.fillRect(this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
         }
-        else if (this.slowCountdown > 0) {
+        else if (this.statusEffects.slow > 0) {
             ctx.drawImage(this.image, this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
             ctx.globalCompositeOperation = 'multiply';
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -5248,17 +5481,17 @@ class BouncyBoss extends Boss {
     }
     move(players, floatingObjects, enemies) {
         this.spawnTimer++;
-        this.healTimer--;
+        this.iFrame--;
         for(let i in this.cooldowns){
             this.cooldowns[i]--;
         }
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speedX /= 2;
             this.speedY /= 2;
         }
         this.x += this.speedX;
         this.y += this.speedY;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speedX *= 2;
             this.speedY *= 2;
         }
@@ -5329,17 +5562,11 @@ class BouncyBoss extends Boss {
                 this.iFrame = 15;
             }
         }
-        if (this.slowCountdown > 0) {
-            this.slowCountdown--;
+        if (this.statusEffects.slow > 0) {
+            this.statusEffects.slow--;
         }
 
-        this.redTimer--;
 
-        this.iFrame--;
-        this.x += this.accelerationX;
-        this.y += this.accelerationY;
-        this.accelerationX /= 1.05;
-        this.accelerationY /= 1.05;
     }
     special() {
         //console.log(this.frostAura.style.left);
@@ -5376,7 +5603,7 @@ class MageBoss extends Boss {
     timer(enemyBullets, players) {
         //console.log(this.attackTimer);
         this.attackTimer--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -5514,10 +5741,9 @@ class BulletHellBoss extends Boss {
     }
     timer(enemyBullets, players) {
         //console.log(this.attackTimer);
-        this.attackTimer--;
         this.knockbackIFrame--;
-        this.redTimer--;
-        if (this.slowCountdown > 0) {
+        
+        if (this.statusEffects.slow > 0) {
             this.walkTimer -= 0.5;
             this.loopingShotTimer -= 0.4;
             this.spiralShotTimer -= 0.4;
@@ -5533,7 +5759,7 @@ class BulletHellBoss extends Boss {
             // this.image.src = "images/bulletHellBossEnraged.webp";
             // this.bossText.innerHTML = `<div style=" color:red;pointer-events:none; font-size:30px; white-space: nowrap; font-family:'Black Ops One'; text-align:center;" id="bossTitle">VIRUS DETECTED</div>`
             this.bossBar.title = "VIRUS DETECTED";
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.loopingShotTimer -= 0.4;
                 this.spiralShotTimer -= 0.4;
                 this.laserTimer -= 0.4;
@@ -5601,7 +5827,7 @@ class BulletHellBoss extends Boss {
         this.healTimer--;
         let distanceX = Math.abs(this.x - 2000 / 2);
         let distanceY = Math.abs(this.y - 1100 / 2);
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speed /= 2;
         }
         if (distanceX == 0) {
@@ -5628,14 +5854,12 @@ class BulletHellBoss extends Boss {
             }
             //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
         }
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.speed *= 2;
         }
 
         this.x += this.accelerationX;
         this.y += this.accelerationY;
-        this.accelerationX /= 1.05;
-        this.accelerationY /= 1.05;
         super.checkForCollisions(players, floatingObjects);
     }
     special(enemyBullets, players) {
@@ -5681,7 +5905,7 @@ class GambleBoss extends Boss {
         this.gambleTimer--;
         this.laserTimer--;
         this.randomStuffTimer--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.walkTimer -= 0.5;
             this.shootTimer -= 0.5;
         }
@@ -6032,6 +6256,7 @@ class SnakeBoss extends Boss {
         }
     }
     move(players, floatingObjects) {
+        
         if (this.explodeTimer > 0) {
             return;
         }
@@ -6075,7 +6300,6 @@ class SnakeBoss extends Boss {
                 }
                 //console.log(this.x+" "+this.y+" "+Math.sin(angle)+" "+Math.cos(angle)+" "+angle);
             }
-            if (this.redTimer > 0) this.redTimer--;
             this.delayHead = (this.delayHead - 1 + 1600) % 1600;
             this.delayX[this.delayHead] = this.x;
             this.delayY[this.delayHead] = this.y;
@@ -6153,7 +6377,7 @@ class HealerBoss extends Boss {
     timer(enemyBullets, players) {
         this.stopTimer--;
         this.healAuraTimer--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
             this.healAbilityTimer -= 0.5;
         }
@@ -6232,7 +6456,7 @@ class HealerBoss extends Boss {
             ctx.fillStyle = 'rgba(255, 80, 80, 0.6)';
             ctx.fillRect(this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
         }
-        else if (this.slowCountdown > 0) {
+        else if (this.statusEffects.slow > 0) {
             ctx.drawImage(this.image, this.x - this.width / 2, this.y - this.height / 2, this.width, this.height);
             ctx.globalCompositeOperation = 'multiply';
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -6276,7 +6500,7 @@ class EngineerBoss extends Boss {
 
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6354,10 +6578,9 @@ class SentryEngineerEnemy extends Enemy {
         this.timer(enemyBullets, players);
     }
     timer(enemyBullets, players) {
-        this.redTimer--;
-        this.healTimer--;
+        
         this.iFrame--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6457,10 +6680,9 @@ class LaserEngineerEnemy extends Enemy {
         this.timer(enemyBullets, players);
     }
     timer(enemyBullets, players) {
-        this.redTimer--;
-        this.healTimer--;
+        
         this.iFrame--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6556,10 +6778,9 @@ class BombEngineerEnemy extends Enemy {
         this.timer(enemyBullets, players);
     }
     timer(enemyBullets, players) {
-        this.redTimer--;
-        this.healTimer--;
+        
         this.iFrame--;
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6660,19 +6881,18 @@ class IceEngineerEnemy extends Enemy {
         this.timer(enemyBullets, players, enemies, gameState.enemyBullets);
     }
     timer(enemyBullets, players, enemies, bullets) {
-        this.redTimer--;
-        this.healTimer--;
+        
         this.iFrame--;
         for (let i = 0; i < players.length; i++) {
             let player = players[i];
             if (RectCircleColliding(this, player, this.frostAuraHeight/2, this.x, this.y)) {
                 if(player.statusEffects)player.statusEffects.slow = Math.max(player.statusEffects.slow, 30);
-                else player.slowCountdown=30;
+                else player.statusEffects.slow=30;
             }
         }
         for (let i = 0; i < bullets.length; i++) {
             if (RectCircleColliding(this, bullets[i], this.frostAuraHeight/2, this.x, this.y)) {
-                bullets[i].slowCountdown = 30;
+                bullets[i].statusEffects.slow = 30;
             }
         }
     }
@@ -6743,7 +6963,7 @@ class FarmerBoss extends Boss {
 
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6819,7 +7039,7 @@ class FarmerBossCow extends Boss {
         this.angle = 0;
     }
     timer(enemyBullets, players, enemies, bullets, floatingObjects) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
         }
         else {
@@ -6899,7 +7119,7 @@ class WeakenBoss extends Boss {
 
     }
     timer(enemyBullets, players) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
             this.dashCooldown-=0.5;
             this.dashTimer--;
@@ -6941,7 +7161,7 @@ class WeakenBoss extends Boss {
     }
     move(players, floatingObjects, enemies) {
         if(this.dashTimer>0){
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.savedVX /= 2;
                 this.savedVY /= 2;
             }
@@ -6951,7 +7171,7 @@ class WeakenBoss extends Boss {
             }
             this.x+=this.savedVX;
             this.y+=this.savedVY;
-            if (this.slowCountdown > 0) {
+            if (this.statusEffects.slow > 0) {
                 this.savedVX *= 2;
                 this.savedVY *= 2;
             }
@@ -7013,7 +7233,7 @@ class ShadowBoss extends Boss {
 
     }
     timer(enemyBullets, players, enemies) {
-        if (this.slowCountdown > 0) {
+        if (this.statusEffects.slow > 0) {
             this.shootTimer -= 0.5;
             this.cloneTimer-=0.5;
         }
@@ -7133,7 +7353,7 @@ function drawSnakeBoss(enemy, image) {
             ctx.arc(0, 0, enemy.width / 2, 0, Math.PI * 2);
             ctx.fill();
         }
-        else if (enemy.slowCountdown > 0) {
+        else if (enemy.statusEffects.slow > 0) {
             ctx.drawImage(image, - enemy.width / 2, -enemy.height / 2, enemy.width, enemy.height);
             ctx.globalCompositeOperation = 'multiply';
             ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
@@ -7176,14 +7396,14 @@ class EnemyBullet {
         this.isEnemy = false;
         this.weakens=false;
         this.slowed=false;
-        this.slowCountdown=0;
+        this.statusEffects={slow:-1};
         this.index = 0;
         this.hitboxType="square";
         this.despawnDist=500;
     }
     move(players, gameState) {
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -7318,7 +7538,7 @@ class PoisonBomb extends EnemyBullet {
     }
     move(players, gameState) {
         let found=false;
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         for (let id = 0; id < players.length; id++) {
             let player = players[id];
             if (this.explodeTimer > 0 && this.iFrame <= 0 && RectCircleColliding(this, player, this.width / 2, this.x, this.y) && !player.ignoreBullets) {
@@ -7439,7 +7659,7 @@ class EnemyHealthPotion extends EnemyBullet {
         this.damageIFrame=0;
     }
     move(players, gameState, enemies) {
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         let found=false;
         if (this.explodeTimer <= 0) {
             this.x += this.speedX;
@@ -7526,7 +7746,7 @@ class EnemySpeedPotion extends EnemyBullet {
         if(found2) this.damageIFrame = 60;
     }
     special() {
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         if (this.explodeTimer <= 0) {
             this.x += this.speedX;
             this.y += this.speedY;
@@ -7574,8 +7794,8 @@ class BlackHole extends EnemyBullet {
         //this.previousAngle=Math.atan(distanceY/distanceX);
     }
     move(players, gameState) {
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -7714,9 +7934,9 @@ class ChargingOrb extends EnemyBullet {
         }
     }
     move(players, gameState) {
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         if (this.explodeTimer > 0) {
-            if (this.slowed || this.slowCountdown > 0) {
+            if (this.slowed || this.statusEffects.slow > 0) {
                 this.x += this.speedX / 3;
                 this.y += this.speedY / 3;
             }
@@ -7903,7 +8123,7 @@ class Water extends EnemyBullet {
             if (distance < (player.width / 2 - 10) + this.width / 2) {
                 player.AddForce(-dx / 10, -dy / 10);
                 if(player.statusEffects)player.statusEffects.slow = Math.max(player.statusEffects.slow, 120);
-                else player.slowCountdown=120;
+                else player.statusEffects.slow=120;
             }
             if (this.x < mapBorders.leftBorder - 500 || this.y < mapBorders.topBorder - 500 || this.x > mapBorders.rightBorder + 500 || this.y >= mapBorders.bottomBorder + 500) {
                 this.dead = true;
@@ -7964,8 +8184,8 @@ class SpinningBullet extends EnemyBullet {
         //this.previousAngle=Math.atan(distanceY/distanceX);
     }
     move(players, floatingObjects) {
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.centerX += this.speedX / 3;
             this.centerY += this.speedY / 3;
         }
@@ -7973,7 +8193,7 @@ class SpinningBullet extends EnemyBullet {
             this.centerX += this.speedX;
             this.centerY += this.speedY;
         }
-        if (this.slowed || this.slowCountdown > 0) {
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.angle += 0.05/3;
         }
         else {
@@ -8059,7 +8279,7 @@ class EngineerBullet extends EnemyBullet {
     special(players, enemyBullets, enemies){
 
         this.shootTimer--;
-        this.slowCountdown--;
+        this.statusEffects.slow--;
         if (this.shootTimer <= 0 || this.x < mapBorders.leftBorder - 20 || this.y < mapBorders.topBorder - 20 || this.x > mapBorders.rightBorder + 20 || this.y >= mapBorders.bottomBorder + 20) {
             this.dead = true;
             this.x = Math.min(mapBorders.rightBorder + 20, this.x);
@@ -8083,7 +8303,7 @@ class EngineerBullet extends EnemyBullet {
         }
     }
     move(players, gameState, enemies) {
-        if (this.slowed || this.slowCountdown > 0) {
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -8172,8 +8392,8 @@ class FarmerBullet extends EnemyBullet {
         this.hitCount=0;
     }
     move(players, floatingObjects) {
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -8273,7 +8493,7 @@ class SineBulletSlowPuddle extends EnemyBullet {
             if (this.iFrame <= 0 && RectCircleColliding(this, player, this.width / 2, this.x, this.y)) {
                 if(player.statusEffects)player.statusEffects.slow=30;
                 else{
-                    player.slowCountdown=30;
+                    player.statusEffects.slow=30;
                 }
                 found=true;
             }
@@ -8307,8 +8527,8 @@ class SineBullet extends EnemyBullet {
     move(players, floatingObjects) {
         this.timer+=Math.PI/108*2;
         this.surviveTimer++;
-        this.slowCountdown--;
-        if (this.slowed || this.slowCountdown > 0) {
+        this.statusEffects.slow--;
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.centerX += this.speedX / 3;
             this.centerY += this.speedY / 3;
         }
@@ -8363,7 +8583,7 @@ class PortalBullet extends EnemyBullet {
     move(players, floatingObjects, enemies, mapObjects) {
 
         this.shootTimer--;
-        if (this.slowed || this.slowCountdown > 0) {
+        if (this.slowed || this.statusEffects.slow > 0) {
             this.x += this.speedX / 3;
             this.y += this.speedY / 3;
         }
@@ -8426,45 +8646,45 @@ class Wall {
     }
     act() {
         if (enableShrinking) {
-
+            let time=Math.min(7200,gameState.timeElapsed);
 
             if (this.width > 100) {
-                this.width = (this.maxWidth - gameState.timeElapsed / 4)
+                this.width = (this.maxWidth - time / 4)
             }
             else {
-                this.height = (this.maxHeight - gameState.timeElapsed / 4)
+                this.height = (this.maxHeight - time / 4)
             }
             if (this.x < 500) {
-                this.x = this.initialX + gameState.timeElapsed / 8;
+                this.x = this.initialX + time / 8;
             }
             else {
-                this.x = this.initialX - gameState.timeElapsed / 8;
+                this.x = this.initialX - time / 8;
             }
             if (this.y < 500) {
-                this.y = this.initialY + gameState.timeElapsed / 8;
+                this.y = this.initialY + time / 8;
             }
             else {
-                this.y = this.initialY - gameState.timeElapsed / 8;
+                this.y = this.initialY - time / 8;
             }
             if (gameState.bossesLeft==0) {
 
                 if (this.width > 100) {
-                    this.width = (this.maxWidth - gameState.timeElapsed / 1.375)
+                    this.width = (this.maxWidth - time / 1.375)
                 }
                 else {
-                    this.height = (this.maxHeight - gameState.timeElapsed / 1.375)
+                    this.height = (this.maxHeight - time / 1.375)
                 }
                 if (this.x < 500) {
-                    this.x = this.initialX + gameState.timeElapsed / 2.75;
+                    this.x = this.initialX + time / 2.75;
                 }
                 else {
-                    this.x = this.initialX - gameState.timeElapsed / 2.75;
+                    this.x = this.initialX - time / 2.75;
                 }
                 if (this.y < 500) {
-                    this.y = this.initialY + gameState.timeElapsed / 2.75;
+                    this.y = this.initialY + time / 2.75;
                 }
                 else {
-                    this.y = this.initialY - gameState.timeElapsed / 2.75;
+                    this.y = this.initialY - time / 2.75;
                 }
             }
         }
@@ -8639,7 +8859,20 @@ function drawWall(wall) {
 
 
 
-
+function blacklistEnemies(gameState){
+    let tier1 = [1, 2, 3, 4, 5, 6, 7, 8];
+    let tier2 = [1, 2, 3, 4, 5, 6, 7, 8]; 
+    let tier3 = [1, 2, 3, 4, 5, 6, 7, 8];
+    let tier4 = [1, 2, 3, 4]; 
+    tier1=shuffle(tier1);
+    tier2=shuffle(tier2);
+    tier3=shuffle(tier3);
+    tier4=shuffle(tier4);
+    gameState.blacklistedEnemies.tier1=tier1.slice(0,4);
+    gameState.blacklistedEnemies.tier2=tier2.slice(0,4);
+    gameState.blacklistedEnemies.tier3=tier3.slice(0,4);
+    gameState.blacklistedEnemies.tier4=tier4.slice(0,2);
+}
 function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, numTier2Boss, gameState) {
 
     let enemies=gameState.enemies;
@@ -8652,7 +8885,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
     let tier1 = [1, 2, 3, 4, 5, 6, 7, 8];//
     let tier2 = [1, 2, 3, 4, 5, 6, 7, 8]; // 
     let tier3 = [1, 2, 3, 4, 5, 6, 7, 8]; //
-    let tier4 = [1, 2, 3]; 
+    let tier4 = [1, 2, 3, 4]; 
     let tier1Bosses = [1, 2, 3, 4, 5, 6];//
     let tier2Bosses = [1, 2, 3, 4, 5, 6];
     tier1 = shuffle(tier1);
@@ -8665,6 +8898,10 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
     if(typeof window !=="undefined" && gamemode==8)tier2Bosses[0]=5;
     DisableAllEnemies();
     for (let i = 0; i < numTier1; i++) {
+        if(gameState.blacklistedEnemies.tier1.includes(tier1[i])){
+            numTier1++;
+            continue;
+        }
         switch (tier1[i]) {
             case 1:
                 BasicEnemy.isActive = true;
@@ -8733,6 +8970,10 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier2; i++) {
+        if(gameState.blacklistedEnemies.tier2.includes(tier2[i])){
+            numTier2++;
+            continue;
+        }
         switch (tier2[i]) {
             case 1:
                 ChargingEnemy.isActive = true;
@@ -8801,6 +9042,10 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier3; i++) {
+        if(gameState.blacklistedEnemies.tier3.includes(tier3[i])){
+            numTier3++;
+            continue;
+        }
         switch (tier3[i]) {
             case 1:
                 BuilderEnemy.isActive = true;
@@ -8869,6 +9114,10 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier4; i++) {
+        if(gameState.blacklistedEnemies.tier4.includes(tier4[i])){
+            numTier4++;
+            continue;
+        }
         switch (tier4[i]) {
             case 1:
                 AlchemistEnemy.isActive = true;
@@ -8891,6 +9140,14 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
                 if (typeof window !== "undefined" && !PortalEnemy.seen) {
                     PortalEnemy.seen = true;
                     newEnemyQueue.push("images/portalEnemy.webp");
+                    isPlayerUnlocked.push(false);
+                }
+                break;
+            case 4:
+                JumpingEnemy.isActive = true;
+                if (typeof window !== "undefined" && !JumpingEnemy.seen) {
+                    JumpingEnemy.seen = true;
+                    newEnemyQueue.push("images/jumpingEnemy.webp");
                     isPlayerUnlocked.push(false);
                 }
                 break;
@@ -9172,7 +9429,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
             boss.speed*=MisprintRandom();
         }
     }
-    // SmokeBombEnemy.isActive=true;
+    //JumpingEnemy.isActive=true;
     // enemies.push(new GambleBoss(1.5,175,bossBars,bossMultiplier))
     //SelfDestructEnemy.isActive=true;
 
@@ -9345,6 +9602,12 @@ function InitializeStats() {
     PortalEnemy.index = 26;
     PortalEnemy.health = 30;
     PortalEnemy.speed = 2;
+    
+    JumpingEnemy.baseTimer = 1200;
+    JumpingEnemy.randomTimer = 1300;
+    JumpingEnemy.index = 27;
+    JumpingEnemy.health = 30;
+    JumpingEnemy.speed = 2.5;
 
     LaserBoss.health=120;
     LaserBoss.speed=1;
@@ -9789,6 +10052,10 @@ function ChangePage(id, reset, player) {
             images[47].src = "images/portalEnemy.webp";
             images[47].style.pointerEvents = "auto";
         }
+        if (JumpingEnemy.seen) {
+            images[48].src = "images/jumpingEnemy.webp";
+            images[48].style.pointerEvents = "auto";
+        }
     }
     else if (id == "gamePage") {
         if (choice1) {
@@ -9799,6 +10066,14 @@ function ChangePage(id, reset, player) {
         }
         if (choice3) {
             choice3.remove();
+        }
+        list = document.querySelectorAll('[id="inventoryDisplay"]');
+        for (let i = 0; i < list.length; i++) {
+            list[i].remove();
+        }
+        list2 = document.querySelectorAll('[id="skipButton"]');
+        for (let i = 0; i < list2.length; i++) {
+            list2[i].remove();
         }
         if (reset && player!=67) Start();
         else {
@@ -9814,9 +10089,9 @@ function ChangePage(id, reset, player) {
     else if (id == "upgradePage") {
         paused = true;
         isLevelling = true;
-        choice1 = document.createElement("div");
-        choice2 = document.createElement("div");
-        choice3 = document.createElement("div");
+        choice1 = document.createElement("button");
+        choice2 = document.createElement("button");
+        choice3 = document.createElement("button");
         if (upgradingEnemy == true) {
             document.getElementById("upgradeText").style.color = "red";
             document.getElementById('upgradeText').textContent = "Pick Your Poison";
@@ -9831,23 +10106,24 @@ function ChangePage(id, reset, player) {
             player.canHeal = true;
             player.constantDamageAmount = 0;
             let randomNum = Math.floor(Math.random() * NUMENEMYUPGRADES);
-            choice1.innerHTML = `<button onmouseover="this.style.backgroundColor='#65000B'" onmouseout="this.style.backgroundColor='#9B111E'" onclick="${ENEMYUPGRADES[randomNum].onclick}" style="position:absolute;left:${screen.width / 2 - 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:#9B111E; font-size:150%;font-family:'black ops one'" id="upgrade">${ENEMYUPGRADES[randomNum].text}</button>`;
+            choice1.innerHTML = `<button onmouseover="this.style.backgroundColor='#65000B'" onmouseout="this.style.backgroundColor='#9B111E'" onclick="${ENEMYUPGRADES[randomNum].onclick}" style="position:absolute;left:${screen.width / 2 - 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:#9B111E; font-size:200%;font-family:'black ops one'" id="upgrade">${ENEMYUPGRADES[randomNum].text}</button>`;
 
             document.body.appendChild(choice1);
             let randomNum2 = Math.floor(Math.random() * NUMENEMYUPGRADES);
             while (randomNum == randomNum2) {
                 randomNum2 = Math.floor(Math.random() * NUMENEMYUPGRADES);
             }
-            choice2.innerHTML = `<button onmouseover="this.style.backgroundColor='#65000B'" onmouseout="this.style.backgroundColor='#9B111E'" onclick="${ENEMYUPGRADES[randomNum2].onclick}" style="position:absolute;left:${screen.width / 2 + 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:#9B111E; font-size:150%;font-family:'black ops one'" id="upgrade">${ENEMYUPGRADES[randomNum2].text}</button>`;
+            choice2.innerHTML = `<button onmouseover="this.style.backgroundColor='#65000B'" onmouseout="this.style.backgroundColor='#9B111E'" onclick="${ENEMYUPGRADES[randomNum2].onclick}" style="position:absolute;left:${screen.width / 2 + 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:#9B111E; font-size:200%;font-family:'black ops one'" id="upgrade">${ENEMYUPGRADES[randomNum2].text}</button>`;
             
             document.body.appendChild(choice2);
             isLevelling = false;
         }
         else if (!player || player.killedBoss == false) {
+            player.displayInventory();
             document.getElementById("upgradeText").style.color = "white";
             document.getElementById('upgradeText').textContent = "Choose Your Upgrade";
             let randomNum = Math.floor(Math.random() * NUMUPGRADES);
-            while (player.boughtUpgrades[randomNum] >= 1 || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum))) {
+            while (UPGRADES[randomNum].upgradeObject.checkUnlockConditions(1, randomNum)==false || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum))) {
                 randomNum = Math.floor(Math.random() * NUMUPGRADES);
             }
             let value=UPGRADES[randomNum].defaultValue;
@@ -9857,72 +10133,69 @@ function ChangePage(id, reset, player) {
                 value=Math.round(value*100)/100;
             }
 
-            choice1.innerHTML = `<button onmouseover="this.style.backgroundColor='#00CCFF'" onmouseout="this.style.backgroundColor='cyan'" onclick="${UPGRADES[randomNum].onclick}" style="position:absolute;left:${screen.width / 2 - 400}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:cyan; font-size:150%;font-family:'black ops one'" id="upgrade1">${UPGRADES[randomNum].text(value)}</button>`;
+            // choice1.style.backgroundColor='#00CCFF';
+            createUpgradeButton(choice1, "25%", "25%", "upgrade1", UPGRADES[randomNum].text(value), '#00CCFF', "cyan")
             if(UPGRADES[randomNum].image){
-                choice1.innerHTML+=`<image src="${UPGRADES[randomNum].image}" style="position:absolute;left:${screen.width / 2 - 400}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                choice1.innerHTML+=`<image src="${UPGRADES[randomNum].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
             }
-            if(player.RPGCollectables.omenGlobe==true && Math.random()<0.1){
+            if(rollTier2UpgradeOdds()){
                 randomNum = Math.floor(Math.random() * NUMTIER2UPGRADES);
-                while (boughtTier2Upgrades[randomNum] >= 1 || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum))) {
+                while (TIER2UPGRADES[randomNum].upgradeObject.checkUnlockConditions(2, randomNum)==false  || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum))) {
                     randomNum = Math.floor(Math.random() * NUMTIER2UPGRADES);
                 }
                 let value=TIER2UPGRADES[randomNum].defaultValue;
                 
-                choice1.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="${TIER2UPGRADES[randomNum].onclick}" style="position:absolute;left:${screen.width / 2 - 400}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:yellow; font-size:150%;font-family:'black ops one'" id="upgrade1">${TIER2UPGRADES[randomNum].text(value)}</button>`;
+                createUpgradeButton(choice1, "25%", "25%", "upgrade1", TIER2UPGRADES[randomNum].text(value), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum].image){
-                    choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:${screen.width / 2 - 400}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                    choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
                 }
                 document.body.appendChild(choice1);
-                document.getElementById("upgrade1").onclick = () => {
-                    TIER2UPGRADES[randomNum].onclick(value, player);
-                };
+                document.getElementById("upgrade1").onclick = function(event){
+                    giveTier2Upgrade(randomNum, value, player, TIER2UPGRADES[randomNum].text(value))
+                } 
             }
             else{
                 document.body.appendChild(choice1);
-                document.getElementById("upgrade1").onclick = () => {
-                    UPGRADES[randomNum].onclick(value, player);
-                };
+                document.getElementById("upgrade1").onclick = function(event){
+                    giveUpgrade(randomNum, value, player, UPGRADES[randomNum].text(value))
+                } 
             }
 
             let randomNum2 = Math.floor(Math.random() * NUMUPGRADES);
-            while (randomNum == randomNum2 || player.boughtUpgrades[randomNum2] >= 1 || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum2))) {
+            while (randomNum == randomNum2 || UPGRADES[randomNum2].upgradeObject.checkUnlockConditions(1, randomNum2)==false  || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum2))) {
                 randomNum2 = Math.floor(Math.random() * NUMUPGRADES);
             }
             let value2=UPGRADES[randomNum2].defaultValue;
             
-            if(typeof window !== "undefined" && gamemode==7 && !(randomNum2<=54 && randomNum2>=39)){
-                value2*=MisprintRandom();
-                value2=Math.round(value2*100)/100;
-            }
-            choice2.innerHTML = `<button onmouseover="this.style.backgroundColor='#00CCFF'" onmouseout="this.style.backgroundColor='cyan'" onclick="${UPGRADES[randomNum2].onclick}" style="position:absolute;left:${screen.width / 2}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:cyan; font-size:150%;font-family:'black ops one'" id="upgrade2">${UPGRADES[randomNum2].text(value2)}</button>`;
+            createUpgradeButton(choice2, "50%", "25%", "upgrade2", UPGRADES[randomNum2].text(value2), '#00CCFF', "cyan")
             if(UPGRADES[randomNum2].image){
-                choice2.innerHTML+=`<image src="${UPGRADES[randomNum2].image}" style="position:absolute;left:${screen.width / 2 }px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                choice2.innerHTML+=`<image src="${UPGRADES[randomNum2].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
             }
-            if(player.RPGCollectables.omenGlobe==true && Math.random()<0.1){
+            if(rollTier2UpgradeOdds()){
                 randomNum2 = Math.floor(Math.random() * NUMTIER2UPGRADES);
-                while (randomNum == randomNum2 || boughtTier2Upgrades[randomNum2] >= 1 || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum2))) {
+                while (randomNum == randomNum2 || TIER2UPGRADES[randomNum2].upgradeObject.checkUnlockConditions(2, randomNum2)==false  || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum2))) {
                     randomNum2 = Math.floor(Math.random() * NUMTIER2UPGRADES);
                 }
                 let value2=TIER2UPGRADES[randomNum2].defaultValue;
-                
-                choice2.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="${TIER2UPGRADES[randomNum2].onclick}" style="position:absolute;left:${screen.width / 2 }px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:yellow; font-size:150%;font-family:'black ops one'" id="upgrade2">${TIER2UPGRADES[randomNum2].text(value2)}</button>`;
+
+                createUpgradeButton(choice2, "50%", "25%", "upgrade2", TIER2UPGRADES[randomNum2].text(value2), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum2].image){
-                    choice2.innerHTML+=`<image src="${TIER2UPGRADES[randomNum2].image}" style="position:absolute;left:${screen.width / 2}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                    choice2.innerHTML+=`<image src="${TIER2UPGRADES[randomNum2].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
                 }
                 document.body.appendChild(choice2);
-                document.getElementById("upgrade2").onclick = () => {
-                    TIER2UPGRADES[randomNum2].onclick(value2, player);
-                };
+                document.getElementById("upgrade2").onclick = function(event){
+                    giveTier2Upgrade(randomNum2, value2, player, TIER2UPGRADES[randomNum2].text(value2))
+                } 
             }
             else{
                 document.body.appendChild(choice2);
-                document.getElementById("upgrade2").onclick = () => {
-                    UPGRADES[randomNum2].onclick(value2, player);
-                };
+                document.getElementById("upgrade2").onclick = function(event){
+                    giveUpgrade(randomNum2, value2, player, UPGRADES[randomNum2].text(value2))
+                } 
             }
 
             let randomNum3 = Math.floor(Math.random() * NUMUPGRADES);
-            while (randomNum == randomNum3 || randomNum3 == randomNum2 || player.boughtUpgrades[randomNum3] >= 1 || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum3))) {
+            while (randomNum == randomNum3 || randomNum3 == randomNum2 || UPGRADES[randomNum3].upgradeObject.checkUnlockConditions(1, randomNum3)==false || (player.abilities.length>=5 && abilityUpgradeIndexes.contains(randomNum3))) {
                 randomNum3 = Math.floor(Math.random() * NUMUPGRADES);
             }
             let value3=UPGRADES[randomNum3].defaultValue;
@@ -9931,57 +10204,65 @@ function ChangePage(id, reset, player) {
                 value3*=MisprintRandom();
                 value3=Math.round(value3*100)/100;
             }
-            choice3.innerHTML = `<button onmouseover="this.style.backgroundColor='#00CCFF'" onmouseout="this.style.backgroundColor='cyan'" onclick="${UPGRADES[randomNum3].onclick}" style="position:absolute;left:${screen.width / 2 + 400}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:cyan; font-size:150%;font-family:'black ops one'" id="upgrade3">${UPGRADES[randomNum3].text(value3)}</button>`;
+            
+            createUpgradeButton(choice3, "75%", "25%", "upgrade3", UPGRADES[randomNum3].text(value3), '#00CCFF', "cyan")
             if(UPGRADES[randomNum3].image){
-                choice3.innerHTML+=`<image src="${UPGRADES[randomNum3].image}" style="position:absolute;left:${screen.width / 2 + 400}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                choice3.innerHTML+=`<image src="${UPGRADES[randomNum3].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
             }
-            if(player.RPGCollectables.omenGlobe==true && Math.random()<0.1){
+            if(rollTier2UpgradeOdds()){
                 randomNum3 = Math.floor(Math.random() * NUMTIER2UPGRADES);
-                while (randomNum == randomNum3 || randomNum3 == randomNum2 || boughtTier2Upgrades[randomNum3] >= 1 || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum3))) {
+                while (randomNum == randomNum3 || randomNum3 == randomNum2 || TIER2UPGRADES[randomNum3].upgradeObject.checkUnlockConditions(2, randomNum3)==false  || (player.abilities.length>=5 && tier2AbilityIndexes.contains(randomNum3))) {
                     randomNum3 = Math.floor(Math.random() * NUMTIER2UPGRADES);
                 }
                 let value3=TIER2UPGRADES[randomNum3].defaultValue;
                 
-                choice3.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="${TIER2UPGRADES[randomNum3].onclick}" style="position:absolute;left:${screen.width / 2 + 400}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:yellow; font-size:150%;font-family:'black ops one'" id="upgrade3">${TIER2UPGRADES[randomNum3].text(value3)}</button>`;
+                createUpgradeButton(choice3, "75%", "25%", "upgrade3", TIER2UPGRADES[randomNum3].text(value3), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum3].image){
-                    choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum3].image}" style="position:absolute;left:${screen.width / 2 + 400}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                    choice3.innerHTML+=`<image src="${TIER2UPGRADES[randomNum3].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
                 }
                 document.body.appendChild(choice3);
-                document.getElementById("upgrade3").onclick = () => {
-                    TIER2UPGRADES[randomNum3].onclick(value3, player);
-                };
+                document.getElementById("upgrade3").onclick = function(event){
+                    giveTier2Upgrade(randomNum3, value3, player, TIER2UPGRADES[randomNum3].text(value3))
+                } 
             }
             else{
                 document.body.appendChild(choice3);
                 document.getElementById("upgrade3").onclick = () => {
-                    UPGRADES[randomNum3].onclick(value3, player);
+                    giveUpgrade(randomNum3, value3, player, UPGRADES[randomNum3].text(value3))
                 };
             }
+            let skipButton=document.createElement("div");
+            skipButton.innerHTML = `<button onmouseover="this.style.backgroundColor='#00CCFF'" onmouseout="this.style.backgroundColor='cyan'" onclick="ChangePage('gamePage', false)" style="position:absolute;left:50%;transform:translateX(-50%);top:12%;width:20%;height:10%;z-index:3;background-color:cyan; font-size:250%;font-family:'black ops one'">Skip</button>`;
+            skipButton.id="skipButton";
+            document.body.appendChild(skipButton);
         }
         else {
+            player.displayInventory();
             document.getElementById("upgradeText").style.color = "yellow";
             document.getElementById('upgradeText').textContent = "Choose Your Upgrade";
             let randomNum = Math.floor(Math.random() * NUMTIER2UPGRADES);
-            while (boughtTier2Upgrades[randomNum] >= 1) {
+            while (TIER2UPGRADES[randomNum].upgradeObject.checkUnlockConditions(2, randomNum)==false ) {
                 randomNum = Math.floor(Math.random() * NUMTIER2UPGRADES);
             }
+            //randomNum=TIER2UPGRADES.length-1;
             let value=TIER2UPGRADES[randomNum].defaultValue;
+    
             
             if(typeof window !== "undefined" && gamemode==7 && !(randomNum<=16 && randomNum>=10)){
                 value*=MisprintRandom();
                 value=Math.round(value*100)/100;
             }
-            choice1.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="${TIER2UPGRADES[randomNum].onclick}" style="position:absolute;left:${screen.width / 2 - 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:yellow; font-size:150%;font-family:'black ops one'" id="upgrade1">${TIER2UPGRADES[randomNum].text(value)}</button>`;
+            createUpgradeButton(choice1, "35%", "25%", "upgrade1", TIER2UPGRADES[randomNum].text(value), "#E4D00A", "yellow");
             if(TIER2UPGRADES[randomNum].image){
-                choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:${screen.width / 2 - 200}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
             }
             document.body.appendChild(choice1);
-            document.getElementById("upgrade1").onclick = () => {
-                TIER2UPGRADES[randomNum].onclick(value, player);
-            };
+            document.getElementById("upgrade1").onclick = function(event){
+                giveTier2Upgrade(randomNum, value, player, TIER2UPGRADES[randomNum].text(value))
+            } 
 
             let randomNum2 = Math.floor(Math.random() * NUMTIER2UPGRADES);
-            while (randomNum == randomNum2 || boughtTier2Upgrades[randomNum2] >= 1) {
+            while (randomNum == randomNum2 || TIER2UPGRADES[randomNum2].upgradeObject.checkUnlockConditions(2, randomNum2)==false ) {
                 randomNum2 = Math.floor(Math.random() * NUMTIER2UPGRADES);
             }
             let value2=TIER2UPGRADES[randomNum2].defaultValue;
@@ -9990,19 +10271,25 @@ function ChangePage(id, reset, player) {
                 value2*=MisprintRandom();
                 value2=Math.round(value2*100)/100;
             }
-            choice2.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="${TIER2UPGRADES[randomNum2].onclick}" style="position:absolute;left:${screen.width / 2 + 200}px;transform:translateX(-50%);top:30%;width:15%;height:30%;z-index:3;background-color:yellow; font-size:150%;font-family:'black ops one'" id="upgrade2">${TIER2UPGRADES[randomNum2].text(value2)}</button>`;
+
+            createUpgradeButton(choice2, "65%", "25%", "upgrade2", TIER2UPGRADES[randomNum2].text(value2), "#E4D00A", "yellow");
             if(TIER2UPGRADES[randomNum2].image){
-                choice2.innerHTML+=`<image src="${TIER2UPGRADES[randomNum2].image}" style="position:absolute;left:${screen.width / 2 + 200}px;transform:translateX(-50%);top:60%;width:30vmin;height:30vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
+                choice2.innerHTML+=`<image src="${TIER2UPGRADES[randomNum2].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
             }
             document.body.appendChild(choice2);
             document.getElementById("upgrade2").onclick = () => {
-                TIER2UPGRADES[randomNum2].onclick(value2,player);
+                giveTier2Upgrade(randomNum2, value2, player, TIER2UPGRADES[randomNum2].text(value2))
             };
 
 
+            let skipButton=document.createElement("div");
+            skipButton.innerHTML = `<button onmouseover="this.style.backgroundColor='#E4D00A'" onmouseout="this.style.backgroundColor='yellow'" onclick="ChangePage('gamePage', false)" style="position:absolute;left:50%;transform:translateX(-50%);top:12%;width:20%;height:10%;z-index:3;background-color:yellow; font-size:250%;font-family:'black ops one'">Skip</button>`;
+            skipButton.id="skipButton";
+            document.body.appendChild(skipButton);
 
             player.killedBoss = false;
         }
+
     }
     else if (id == "newEnemyPage") {
         newEnemyText(newEnemyQueue[0]);
@@ -10019,9 +10306,11 @@ function ChangePage(id, reset, player) {
         list[6].innerText = controls["ability3"].toUpperCase();
         list[7].innerText = controls["ability4"].toUpperCase();
         list[8].innerText = controls["ability5"].toUpperCase();
+        
         list[9].innerText = controls["levelUp"].toUpperCase();
         list[10].innerText = controls["skipWave"].toUpperCase();
         list[11].innerText = controls["dealDamage"].toUpperCase();
+        list[12].innerText = controls["pause2"].toUpperCase();
     }
 }
 function ChangeWave(gameState) {    
@@ -10182,7 +10471,7 @@ function ChangeWave(gameState) {
                 break;
             case 8:
                 RandomizeEnemies(0, 0, 0, 0, 0, 3, gameState);
-                bossesLeft = 4;
+                bossesLeft = 3;
                 break;
             case 9:
                 RandomizeEnemies(0, 0, 0, 0, 3, 1, gameState);
@@ -10190,11 +10479,11 @@ function ChangeWave(gameState) {
                 break;
             case 10:
                 RandomizeEnemies(0, 0, 0, 0, 1, 3, gameState);
-                bossesLeft = 5;
+                bossesLeft = 4;
                 break;
             case 11:
                 RandomizeEnemies(0, 0, 0, 0, 2, 3, gameState);
-                bossesLeft = 6;
+                bossesLeft = 5;
                 break;
             case 12:
                 EndGame(true);
@@ -10207,7 +10496,7 @@ function ChangeWave(gameState) {
     return [isBossWave, bossesLeft, gameState.currentWave, SCALE];
     //originalScale=SCALE;
 }
-const ENEMYTYPES = [BasicEnemy, ShooterEnemy, AimingEnemy, HomingEnemy, TrapperEnemy, ZombieEnemy, ShieldEnemy, ChargingEnemy, GhostEnemy, PoisonEnemy, BlackHoleEnemy, MimicEnemy, BuilderEnemy, WindupEnemy, SpawnerEnemy, SelfDestructEnemy, MachineGunEnemy, SmokeBombEnemy, SplitterEnemy, TeleporterEnemy, IceEnemy, DistractionEnemy, BlindnessEnemy, ForcefieldEnemy, AlchemistEnemy, CalculusEnemy, PortalEnemy];
+const ENEMYTYPES = [BasicEnemy, ShooterEnemy, AimingEnemy, HomingEnemy, TrapperEnemy, ZombieEnemy, ShieldEnemy, ChargingEnemy, GhostEnemy, PoisonEnemy, BlackHoleEnemy, MimicEnemy, BuilderEnemy, WindupEnemy, SpawnerEnemy, SelfDestructEnemy, MachineGunEnemy, SmokeBombEnemy, SplitterEnemy, TeleporterEnemy, IceEnemy, DistractionEnemy, BlindnessEnemy, ForcefieldEnemy, AlchemistEnemy, CalculusEnemy, PortalEnemy, JumpingEnemy];
 
 const BOSSENEMYTYPES = [LaserBoss, IceBoss, BouncyBoss, MageBoss, BulletHellBoss, GambleBoss, SnakeBoss, HealerBoss, EngineerBoss, FarmerBoss, WeakenBoss, ShadowBoss];
 // Rest of enemy types:

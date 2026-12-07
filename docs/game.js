@@ -40,8 +40,8 @@ function Draw() {
     let cameraX = 0;
     let cameraY = 0;
 
-    cameraX = (canvas.width / 2) - player.x+player.width/2;
-    cameraY = (canvas.height / 2) - player.y+player.height/2;
+    cameraX = (canvas.width / 2) - player.x;
+    cameraY = (canvas.height / 2) - player.y;
 
     ctx.translate(cameraX, cameraY);
     if (player.statusEffects.timeStop > 0) {
@@ -175,18 +175,45 @@ function Draw() {
     else ctx.fillRect(10, 60, healthBarCurrentLength, 30);
     let width=400/player.maxHealth;
     ctx.fillStyle="darkgreen"
+    if(player.rebirth>0)ctx.fillStyle="#50084a"
+    let multiplier=1;
+    let lineWidth=6;
+    if(player.maxHealth>65){
+        lineWidth=1;
+    }
+    else if(player.maxHealth>55){
+        lineWidth=2;
+    }
+    else if(player.maxHealth>45){
+        lineWidth=3;
+    }
+    else if(player.maxHealth>35){
+        lineWidth=4;
+    }
+    else if(player.maxHealth>25){
+        lineWidth=5;
+    }
+
+    
     if(player.maxHealthHalved){
         width/=2;
+        for(let i=0;i<Math.floor(healthBarCurrentLength/width/2);i++){
+            if(i==player.maxHealth-1)continue;
+            
+            ctx.fillRect(10+width+width*i-3, 60, lineWidth, 30);
+        }
     }
-    for(let i=0;i<Math.floor(healthBarCurrentLength/width);i++){
-        if(i==player.maxHealth-1)continue;
-        
-        ctx.fillRect(10+width+width*i-3, 60, 6, 30);
+    else{
+        for(let i=0;i<Math.floor(healthBarCurrentLength/width);i++){
+            if(i==player.maxHealth-1)continue;
+            
+            ctx.fillRect(10+width+width*i-3, 60, lineWidth, 30);
+        }
+        if(player.maxHealth==player.health && !player.maxHealthHalved){
+            ctx.fillRect(10+width*player.maxHealth-3,60,lineWidth/2,30)
+        }
     }
-    if(player.maxHealth==player.health && !player.maxHealthHalved){
-        ctx.fillRect(10+width*player.maxHealth-3,60,3,30)
-    }
-        ctx.fillRect(10,60,3,30)
+        ctx.fillRect(10,60,lineWidth/2,30)
     if (player.statusEffects.invincibility > 0) {
         ctx.fillStyle = "white";
         ctx.strokeStyle = "black";
@@ -362,7 +389,9 @@ function Actions() {
     for (let i = enemies.length - 1; i >= 0; i--) {
         if (enemies[i].dead) {
             if (enemies[i].giveXP) {
-                player.GainXP(enemies[i].value);
+                let info={enemy:enemies[i], xp:enemies[i].value};
+                player.calculateUpgrades("enemyKilled", info);
+                player.GainXP(info.xp);
                 if (chosenCharacter == 5 && !enemies[i].isBoss) {
                     enemies[i].killCredit.summonQueue.push([enemies[i].speed, enemies[i].maxHealth * 0.5, enemies[i].width, enemies[i].index])
                 }
@@ -394,11 +423,13 @@ function Actions() {
             }
             enemies.splice(i, 1);
         }
-        else {
-            //console.log(enemies[i]);
-            enemies[i].special(gameState.enemyBullets, [...[player], ...gameState.players], gameState.enemies, gameState.bullets, gameState.floatingObjects);
-            enemies[i].move([...[player], ...gameState.players], gameState, gameState.enemies);
-
+        else{
+            if(enemies[i].statusEffects.stun<=0){
+                //console.log(enemies[i]);
+                enemies[i].special(gameState.enemyBullets, [...[player], ...gameState.players], gameState.enemies, gameState.bullets, gameState.floatingObjects);
+                enemies[i].move([...[player], ...gameState.players], gameState, gameState.enemies);
+            }
+            if(!enemies[i].dead)enemies[i].Cooldowns();
         }
     }
     let enemyBullets = gameState.enemyBullets;
@@ -415,7 +446,7 @@ function Actions() {
         collectables[i].act([player], gameState.floatingObjects);
         if (collectables[i].dead) {
             if (collectables[i].index == 0) {
-                player.currentExp += collectables[i].value* (1 + player.level * player.level / 5 * 0.15);
+                player.currentExp += player.xpMultiplier*collectables[i].value* (1 + player.level * player.level / 5 * 0.15);
             }
             collectables.splice(i, 1);
         }
@@ -434,6 +465,9 @@ function Actions() {
     for(let i=0;i<rpgStructures.length;i++){
         rpgStructures[i].act();
     }
+    for(let i=0;i<player.inventory.length;i++){
+        player.inventory[i].calculate("framePassed");
+    }
 
     LavaTerrain.timer();
     isLevelling = false;
@@ -443,6 +477,7 @@ function Actions() {
     if (currentPage == "gamePage" && player.killedBoss == true) {
         ChangePage("upgradePage", false, player);
     }
+
     if (player.currentExp >= player.nextLevel && currentPage=="gamePage" && !upgradingEnemy) {
         player.level++;
         if (player.level < 6) {
@@ -614,6 +649,18 @@ function drawBullets(bullets){
                         drawBullet(bullets[i], otherImages.playerBombExploded);
                     }
                     break;
+                case 4:
+                    drawBullet(bullets[i], bulletImages[bullets[i].index]);
+                    ctx.save();
+                    for(let j=0;j<bullets[i].level-1;j++){
+                        ctx.globalCompositeOperation = 'multiply';
+                        ctx.fillStyle = 'rgba(111, 236, 240, 0.6)';
+                        ctx.beginPath();
+                        ctx.arc(bullets[i].x, bullets[i].y, bullets[i].width / 2, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                    break;
                 case 11:
                     ctx.save();
                     ctx.filter = "brightness(500%)"
@@ -637,6 +684,12 @@ function drawBullets(bullets){
                     else {
                         drawBullet(bullets[i], otherImages.playerBombExploded);
                     }
+                    break;
+                case 16:
+                    ctx.save();
+                    ctx.fillStyle="#33beb7";
+                    ctx.fillRect(bullets[i].x-bullets[i].width/2, bullets[i].y-bullets[i].height/2, bullets[i].width, bullets[i].height);
+                    ctx.restore();
                     break;
                 default:
                     drawBullet(bullets[i], bulletImages[bullets[i].index]);
@@ -818,16 +871,15 @@ function drawEnemies(enemies){
                 ctx.strokeRect(enemies[i].x - enemies[i].width / 2, enemies[i].y - enemies[i].height / 2, enemies[i].width, enemies[i].height);
                 drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
                 break;
-            case 24:
+            case 27:
                 ctx.save();
                 drawOutline(enemies[i]);
-                drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
-                ctx.restore();
-                break;
-            case 25:
-                ctx.save();
-                drawOutline(enemies[i]);
-                drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
+                if(enemies[i].chargingTimer<=0){
+                    drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
+                }
+                else{
+                    drawEnemy(enemies[i], otherImages.jumpingEnemyCharged, showHealthBars);
+                }
                 ctx.restore();
                 break;
             
@@ -949,7 +1001,13 @@ function drawEnemies(enemies){
                 ctx.restore();
                 break;
             default:
-                drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
+                if(enemies[i].doesKnockback){
+                    ctx.save();
+                    drawOutline(enemies[i]);
+                    drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
+                    ctx.restore();
+                }
+                else drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
                 break;
         }
     }
@@ -1077,10 +1135,13 @@ function drawPlayerInfo(player){
                 }
                 break;
             case 4:
+                ctx.save();
                 drawIcon(ability, abilityIconImages[ability.index]);
                 ctx.font = "50px Black Ops One";
                 ctx.fillStyle = "black";
+                ctx.textAlign="right";
                 ctx.fillText(ability.counterText, ability.counterTextX, ability.counterTextY);
+                ctx.restore();
                 break;
             default:
                 drawIcon(ability, abilityIconImages[ability.index]);
@@ -1233,7 +1294,6 @@ function checkNaturalDisaster(gameState){
         
         let text=document.getElementById("modifierText");
         gameState.chosenDisaster=Math.ceil(Math.random()*5);
-        gameState.chosenDisaster=1
         switch(gameState.chosenDisaster){
             case 1:
                 text.textContent="WARNING: Hurricane Incoming";
@@ -1264,8 +1324,6 @@ function checkNaturalDisaster(gameState){
                 forceY*=forceY;
                 forceX*=Math.random()<0.5 ? 1:-1;
                 forceY*=Math.random()<0.5 ? 1:-1;
-                forceX=0.1;
-                forceY=0.1;
                 let totalForce=Math.hypot(forceX,forceY);
                 if(totalForce<0.4){
                     text.textContent+="Weak Hurricane";
@@ -1446,7 +1504,7 @@ async function newEnemyText() {
         description.style.border="5px solid black";
         switch(newEnemyQueue[0]){
             case "images/omenGlobe.webp":
-                description.textContent="Tier 2 Upgrades have a chance of appearing in level-up choices.";
+                description.textContent="Tier 2 Upgrades have a higher chance of appearing.";
                 image.style.width="39vmin";
                 image.style.height="52.5vmin";
                 image.style.top="45%"
@@ -1474,13 +1532,13 @@ async function newEnemyText() {
 
     let unlock=true;
     for(let i=0;i<ENEMYTYPES.length;i++){
-        if(ENEMYTYPES[i].seen==false){
+        if(ENEMYTYPES[i].seen!=true){
             unlock=false;
             break;
         }
     }
     for(let i=0;i<BOSSENEMYTYPES.length;i++){
-        if(BOSSENEMYTYPES[i].seen==false){
+        if(BOSSENEMYTYPES[i].seen!=true){
             unlock=false;
             break;
         }

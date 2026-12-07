@@ -1,89 +1,78 @@
 
-let enemies = [];
-let bullets = [];
-let enemyBullets = [];
-let collectables = [];
-let protectorBullets = [];
-let newEnemyQueue = [];
 let isPlayerUnlocked = [];
-let floatingObjects = [];
-let playerAbilities = [];
-let mapObjects = [];
-let xpBagSpawnTimer = 0;
-let healthPotionSpawnTimer = 0;
 let healthBar, levellingBar, bossBars, boss, waveText, background, gambleText, choice1, choice2, choice3, shieldBarShield;
 let xpBagTimer = Math.random() * 200 + 200;
 let continueFlag = false;
 let speedMultiplier = 0;
 let upgradingEnemy = false;
-let controls = { left: "a", up: "w", right: "d", down: "s", ability1: "q", ability2: "e", ability3: "r", ability4: "f", ability5: "t", levelUp: "N/A", skipWave: "N/A", dealDamage: "N/A", pause2:"P"};
+let controls = { left: "a", up: "w", right: "d", down: "s", ability1: "q", ability2: "e", ability3: "r", ability4: "f", ability5: "t",pause2:"P", levelUp: "N/A", skipWave: "N/A", dealDamage: "N/A"};
 let controlBeingToggled = "";
 let enemyHealthMultiplier=1;
 let enemySpeedMultiplier=1;
 const NUMENEMYUPGRADES = 8;
 let UPGRADES = [
-    { onclick:  increaseDamage, text: v => `+${v} Damage`, defaultValue:0.5},
-    { onclick:  increaseMaxHealth, text: v =>`+${v} Max Health`, defaultValue:8},
-    { onclick:  increaseProjectiles, text: v =>`+${v} Projectiles`, defaultValue:2},
-    { onclick:  addFrostProjectiles, text: v => `+${v} Frost Projectile`, defaultValue:1},
-    { onclick:  addLaserProjectiles, text: v=> "Laser Attack", defaultValue:1},
-    { onclick:  speedUpAttacks, text:v=> `${v}% Faster Attack Speed`, defaultValue:20},
-    { onclick:  addSiphon,text:v=> `+${v} Lifesteal`, defaultValue:0.25},
-    { onclick:  multiplyXPGain, text:v=> `+${v}% XP Gain From All Sources`, defaultValue:50},
-    { onclick:  addBomb, text:v=> "Bomb Ability", defaultValue:1},
-    { onclick: addTimeWarp, text:v=> "Speed Boost Ability"},
-    { onclick: AddPassiveHealing, text:v=> `+${v} Passive Healing`, defaultValue:2 },
-    { onclick: Gamble, text:v=> `Mystery Box`, defaultValue:1},
-    { onclick: AddProtectorBullet, text:v=> `+${v} Protectors`, defaultValue:2},
-    { onclick: TradeoffDeal, text:v=> `X${v} Damage but X${v} Damage Taken`, defaultValue:2},
-    { onclick: AddShield, text:v=> `Gain ${v}hp Shield`, defaultValue:50 },
-    { onclick: BulletDeleterAbility, text:v=> `Bullet Wipe Ability` },
-    { onclick: IncreaseProjectileSize, text:v=> `${v}X Projectile Size`, defaultValue:1.5},
-    { onclick: MakeIceBulletsPierce, text:v=> "Frost Bullets Pierce Through Enemies" },
-    { onclick: IncreaseFireDamage, text:v=> `+${v} Fire Damage`, defaultValue:0.25 },
-    { onclick: PassiveSpawns, text:v=> "Passively Spawn Souls" },
-    { onclick: IncreaseTornadoDamage, text:v=> `+${v} Tornado Damage`, defaultValue:1 },
-    { onclick: AddSpeed, text:v=> `Increase Movement Speed`, defaultValue:1.5},
-    { onclick: IncreaseSlowedDamage, text:v=> `Slowed Enemies Take ${v}X Damage`, defaultValue:1.5 },
-    { onclick: IncreaseBombDamage, text:v=> `+${v} Bomb Damage`, defaultValue:4 },
-    { onclick: IncreaseLaserDamage, text: v=>`+${v} Laser Damage`, defaultValue:0.5 },
-    { onclick: AddTimeStop, text:v=> "Speed Boost Ability -> Time Stop Ability" },
-    { onclick: AddBouncingProjectile, text: v=> `+${v} Bouncing Bullet`, defaultValue:1 },
-    { onclick: IncreaseProtectorDamage, text:v=> `+${v} Protector Damage`, defaultValue:1 },
-    { onclick: IncreaseBouncingBulletDamage, text:v=> `+${v} Bouncing Bullet Damage`, defaultValue:0.5 },
-    { onclick: AddStrengthPotions, text:v=> "Health potions sometimes become Strength potions", defaultValue:0.25},
-    { onclick: AddStrengthBuff, text:v=> "Every 15 Kills, Gain strength buff for 6 seconds" },
-    { onclick: AddSentryTower, text:v=> "New Build: Turret" },
-    { onclick: AddDamageAuraTower, text:v=> "New Build: Fire Tower"},
-    { onclick: AddHealAuraTower, text:v=> "New Build: Healing Station" },
-    { onclick: AddLaserTower, text:v=> "New Build: Laser Tower" },
-    { onclick: AddPassiveBolts, text:v=> `+${v} Passive Bolt Production`, defaultValue:1 },
-    { onclick: DoublePositiveEffects, text:v=> "2x Duration of Positive Effects" },
-    { onclick: AddRegeneration, text:v=> "When below 33% health, gain 5s regeneration (30s cooldown)" },
-    { onclick: AddBlackHole, text:v=> "Vortex Ability" },
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:1, image:"images/shooterEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:2, image:"images/aimingEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:3, image:"images/homingEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:4, image:"images/trapperEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:20, image:"images/iceEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:8, image:"images/ghostEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:9, image:"images/poisonEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:10, image:"images/blackHoleEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:12, image:"images/builderEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:13, image:"images/windupEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:16, image:"images/machineGunEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:18, image:"images/splitterEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:25, image:"images/calculusEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:22, image:"images/blindnessEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:15, image:"images/selfDestructEnemy.webp"},
-    { onclick: GiveAbility, text: v => `Steal Ability:`, defaultValue:24, image:"images/alchemistEnemy.webp"},
+    {text: v => `+${v} Damage`, defaultValue:0.5, upgradeObject:IncreaseDamage},
+    {text: v =>`+${v} Max Health`, defaultValue:8, upgradeObject:IncreaseMaxHealth},
+    {text: v =>`+${v} Projectiles`, defaultValue:2, upgradeObject:IncreaseProjectiles},
+    {text: v => `+${v} Frost Projectile`, defaultValue:1, upgradeObject:AddFrostProjectile},
+    {text: v=> "Laser Attack", defaultValue:1, upgradeObject:AddLaserProjectiles},
+    {text: v=> `${v}% Faster Attack Speed`, defaultValue:20, upgradeObject:SpeedUpAttacks},
+    {text: v=> `+${v} Lifesteal`, defaultValue:0.25, upgradeObject:AddSiphon},
+    {text:v=> `+${v}% XP Gain From All Sources`, defaultValue:100, upgradeObject:MultiplyXPGain},
+    {text:v=> "Bomb Ability", defaultValue:1, upgradeObject:AddBomb},
+    {text:v=> "Speed Boost Ability", upgradeObject:AddTimeWarp},
+    {text:v=> `+${v} Passive Healing`, defaultValue:2 , upgradeObject:AddPassiveHealing},
+    {text:v=> `Mystery Box (Permanent Effects)`, defaultValue:1, upgradeObject: MysteryBox},
+    {text:v=> `+${v} Protectors`, defaultValue:2, upgradeObject:AddProtectors},
+    {text:v=> `X${v} Damage but X${v} Damage Taken`, defaultValue:2, upgradeObject:TradeoffDeal},
+    {text:v=> `Gain ${v}hp Shield`, defaultValue:50, upgradeObject:AddShield},
+    {text:v=> `Bullet Wipe Ability`, upgradeObject:BulletWipe},
+    {text:v=> `${v}X Projectile Size`, defaultValue:1.5, upgradeObject:IncreaseProjectileSize},
+    {text:v=> "Frost Bullets Pierce Through Enemies", upgradeObject:MakeIceBulletsPierce},
+    { upgradeObject: IncreaseFireDamage, text:v=> `+${v} Fire Damage`, defaultValue:0.25 },
+    { upgradeObject: PassiveSpawns, text:v=> "Passively Spawn Souls" },
+    { upgradeObject: IncreaseTornadoDamage, text:v=> `+${v} Tornado Damage`, defaultValue:1 },
+    { upgradeObject: AddSpeed, text:v=> `Increase Movement Speed`, defaultValue:1.5},
+    { upgradeObject: IncreaseSlowedDamage, text:v=> `Slowed Enemies Take ${v}X Damage`, defaultValue:1.5 },
+    { upgradeObject: IncreaseBombDamage, text:v=> nukeText(v), defaultValue:4 },
+    { upgradeObject: IncreaseLaserDamage, text: v=>`+${v} Laser Damage`, defaultValue:1 },
+    { upgradeObject: AddTimeStop, text:v=> "Speed Boost Ability -> Time Stop Ability" },
+    { upgradeObject: AddBouncingProjectile, text: v=> `+${v} Bouncing Bullet`, defaultValue:1 },
+    { upgradeObject: IncreaseProtectorDamage, text:v=> `+${v} Protector Damage`, defaultValue:1.5 },
+    { upgradeObject: IncreaseBouncingBulletDamage, text:v=> `+${v} Bouncing Bullet Damage`, defaultValue:1 },
+    { upgradeObject: AddStrengthPotions, text:v=> "Health potions sometimes become Strength potions", defaultValue:0.25},
+    { upgradeObject: AddStrengthBuff, text:v=> "Every 15 Kills, Gain Strength Buff For 6 Seconds" },
+    { upgradeObject: AddSentryTower, text:v=> "New Build: Turret" },
+    { upgradeObject: AddDamageAuraTower, text:v=> "New Build: Fire Tower"},
+    { upgradeObject: AddHealAuraTower, text:v=> "New Build: Healing Station" },
+    { upgradeObject: AddLaserTower, text:v=> "New Build: Laser Tower" },
+    { upgradeObject: AddPassiveBolts, text:v=> `+${v} Passive Bolt Production`, defaultValue:1 },
+    { upgradeObject: DoublePositiveEffects, text:v=> "2X Duration of Positive Effects" },
+    { upgradeObject: AddRegeneration, text:v=> "When Below 33% Health, Gain 5s Regeneration (30s Cooldown)" },
+    { upgradeObject: AddBlackHole, text:v=> "Vortex Ability" },
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:1, image:"images/shooterEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:2, image:"images/aimingEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:3, image:"images/homingEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:4, image:"images/trapperEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:20, image:"images/iceEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:8, image:"images/ghostEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:9, image:"images/poisonEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:10, image:"images/blackHoleEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:12, image:"images/builderEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:13, image:"images/windupEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:16, image:"images/machineGunEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:18, image:"images/splitterEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:25, image:"images/calculusEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:22, image:"images/blindnessEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:15, image:"images/selfDestructEnemy.webp"},
+    { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:24, image:"images/alchemistEnemy.webp"},
 
 ];
 
 let abilityUpgradeIndexes=[8,9,15,38];
 let originalUpgrades=[];
 for(let i=0;i<UPGRADES.length;i++){
-    originalUpgrades[i]={onclick:UPGRADES[i].onclick, text:UPGRADES[i].text, defaultValue:UPGRADES[i].defaultValue, image:UPGRADES[i].image};
+    originalUpgrades[i]={onclick:UPGRADES[i].onclick, text:UPGRADES[i].text, defaultValue:UPGRADES[i].defaultValue, image:UPGRADES[i].image, upgradeObject:UPGRADES[i].upgradeObject};
 }
 const NUMUPGRADES = UPGRADES.length;
 let boughtUpgrades = new Array(NUMUPGRADES);
@@ -91,23 +80,38 @@ for (let i = 0; i < boughtUpgrades.length; i++) {
     boughtUpgrades[i] = 0;
 }
 let TIER2UPGRADES = [
-    { onclick:  increaseDamage, text:v=> `+${v} Damage`, defaultValue:1 },
-    { onclick:  increaseMaxHealth, text:v=> `+${v} Max Health`, defaultValue:15 },
-    { onclick:  increaseProjectiles, text:v=> `+${v} Projectiles`, defaultValue:4 },
-    { onclick:  HalveCollisionDamage, text:v=> `Enemy Collisions Deal ${v}X Damage`, defaultValue:0.25 },
-    { onclick:  AddPassiveHealing, text: v=>`+${v} Passive Healing`, defaultValue:4 },
-    { onclick:  IncreaseHealthPotionDensity, text: v=>`${Math.round(1/v*100)/100}x Health Potion Spawn Rate`, defaultValue:0.5 },
-    { onclick:  AddShockwave, text: v=>`Shockwave Ability` },
-    { onclick:  AddRebirth, text:v=> "Rebirth On Death" },
-    { onclick:  AddWindAttack, text:v=> `+${v} Tornado Projectiles`, defaultValue:2},
-    { onclick:  AddNuke, text:v=> "Bomb attack -> Nuke Attack" },
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:0, image:"images/laserBoss.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:1, image:"images/iceBoss.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:3, image:"images/mageFireMode.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:4, image:"images/bulletHellBoss.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:5, image:"images/gambleBoss.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:7, image:"images/healingBoss.webp"},
-    { onclick: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:8, image:"images/engineerBoss.webp"},
+    { upgradeObject:  IncreaseDamage, text:v=> `+${v} Damage`, defaultValue:1 },
+    { upgradeObject:  IncreaseMaxHealth, text:v=> `+${v} Max Health`, defaultValue:15 },
+    { upgradeObject:  IncreaseProjectiles, text:v=> `+${v} Projectiles`, defaultValue:4 },
+    { upgradeObject:  HalveCollisionDamage, text:v=> `Enemy Collisions Deal ${v}X Damage`, defaultValue:0.25 },
+    { upgradeObject:  AddPassiveHealing, text: v=>`+${v} Passive Healing`, defaultValue:4 },
+    { upgradeObject:  IncreaseHealthPotionDensity, text: v=>`${Math.round(1/v*100)/100}x Health Potion Spawn Rate`, defaultValue:0.5 },
+    { upgradeObject:  AddShockwave, text: v=>`Shockwave Ability` },
+    { upgradeObject:  AddRebirth, text:v=> "Rebirth On Death" },
+    { upgradeObject:  AddWindAttack, text:v=> `+${v} Tornado Projectiles`, defaultValue:2},
+    { upgradeObject:  AddNuke, text:v=> "Bomb attack -> Nuke Attack" },
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:0, image:"images/laserBoss.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:1, image:"images/iceBoss.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:3, image:"images/mageFireMode.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:4, image:"images/bulletHellBoss.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:5, image:"images/gambleBoss.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:7, image:"images/healingBoss.webp"},
+    { upgradeObject: GiveBossAbility, text: v => `Steal Ability:`, defaultValue:8, image:"images/engineerBoss.webp"},
+    { upgradeObject: AddScalingUpgrade, text:v=> `+0 Damage. Increases By +${v/100} Per Kill`, defaultValue:1},
+    { upgradeObject: IncreaseNonBossDamage, text:v=> `${v}X Damage Against Non-Boss Enemies`, defaultValue:2},
+    { upgradeObject: IncreaseBombXPGain, text:v=> `Enemies Killed With Bombs Give ${v}% More XP`, defaultValue:300},
+    { upgradeObject: GiveLaserStun, text:v=> `Lasers Stun Enemies`},
+    { upgradeObject: MakeProtectorsUpgrade, text:v=> `Protectors Upgrade After Dealing ${v}, ${v*4}, And ${v*10} Damage`, defaultValue:25},
+    { upgradeObject: IncreaseBouncingBulletBossDamage, text:v=> `${v}X Bouncing Bullet Damage Against Bosses`, defaultValue:2},
+    { upgradeObject: TemporaryDamageIncrease, text:v=> `X${v} Damage. Disappears After 60 Seconds`, defaultValue:2},
+    { upgradeObject: IncreaseDamageIfLessUpgrades, text:v=> `+${v} Damage if Player Has 5 or Less Upgrades`, defaultValue:2},
+    { upgradeObject: DecreaseAbilityCooldowns, text:v=> `${defaultValue/100}X Ability Cooldown`, defaultValue:50},
+    { upgradeObject: HealWhenAbilityUsed, text:v=> `Heal ${v} Health When Ability Used`, defaultValue:8},
+    { upgradeObject: ScalingMaxHealth, text:v=> `+0 Max Health. Increases By 1 Every ${v} Damage Taken`, defaultValue:15},
+    { upgradeObject: MakeFireProjectilesPermanent, text:v=> `Fire Has Full Map Range`},
+    { upgradeObject: IceBulletsLeaveTrails, text:v=> `Frost Bullets Create Slowing Puddles`},
+    { upgradeObject: RegenerateWhenLowSouls, text:v=> `Gain Regeneration When ${v} Or Less Souls Are Stored`, defaultValue:5},
+    { upgradeObject: GainBoltsWithTowerKills, text:v=> `+${v} Bolt When An Enemy Is Killed By A Tower`, defaultValue:1},
 ]
 const NUMTIER2UPGRADES = TIER2UPGRADES.length;
 let boughtTier2Upgrades = new Array(NUMTIER2UPGRADES);
@@ -115,6 +119,16 @@ for (let i = 0; i < boughtTier2Upgrades.length; i++) {
     boughtTier2Upgrades[i] = 0;
 }
 let tier2AbilityIndexes=[7];
+let TIER3UPGRADES = [
+    { upgradeObject:  IncreaseDamage, text:v=> `+${v} Damage`, defaultValue:1.5 },
+    { upgradeObject:  IncreaseMaxHealth, text:v=> `+${v} Max Health`, defaultValue:25 },
+    { upgradeObject:  AddSiphon, text: v=>`+${v} Lifesteal`, defaultValue:0.5 },
+]
+const NUMTIER3UPGRADES = TIER2UPGRADES.length;
+let boughtTier3Upgrades = new Array(NUMTIER2UPGRADES);
+for (let i = 0; i < boughtTier3Upgrades.length; i++) {
+    boughtTier3Upgrades[i] = 0;
+}
 let ENEMYUPGRADES = [
     { onclick: "IncreaseEnemyHealth(1.5)", text: "Healthier Enemies" },
     { onclick: "IncreaseEnemySpeed(1.5)", text: "Faster Enemies" },
@@ -126,7 +140,6 @@ let ENEMYUPGRADES = [
     { onclick: "IncreaseScale(2)", text: "Next Wave has 2x More Enemies" },
 ]
 const RESTRICTEDUPGRADES = [17, 18, 19, 20, 22, 23, 24, 25, 27, 28, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53,54]
-const RESTRICTEDTIER2UPGRADES = [9, 10, 11, 12, 13, 14, 15, 16];
 let timeWarpCounter = 0;
 let gambleTimer = 0;
 let gambleChoice = 0;
@@ -160,10 +173,10 @@ let gameState;
 let createdRoom = true;
 let roomCode = "";
 let obtainingCollectable=false;
-let gamemodeUnlocked={"PickYourPoison":false,"BossRush":false,"MisprintMode":false, "OpenWorldAdventure":false, "OneShot":false};
+let gamemodeUnlocked={"PickYourPoison":false,"BossRush":false,"MisprintMode":false, "OpenWorldAdventure":false, "OneShot":false, "NaturalDisasterSurvival":false};
 let gamemodeBeaten=[0,0,0,0,0,0,0,0,0,0,0];
 let gamemodeBeatenCount=0;
-let misprintValue=0;
+let misprintValue=3;
 //higher number = higher difficulty
 function SetDifficulty(d) {
     difficulty = d;
@@ -183,7 +196,7 @@ function SelectCharacter(character) {
             break;
         case 2:
             if (TankPlayer.unlocked) {
-                descriptionText.innerText = "Has high health but is really slow and attacks slowly. Gains a slightly weaker shield every 30 seconds. Spammable meatshield (wait, wrong game)."
+                descriptionText.innerText = "Has high health but is really slow and attacks slowly. Gains a slightly weaker shield every 30 seconds."
             }
             else {
                 descriptionText.innerText = "LOCKED"
@@ -202,7 +215,7 @@ function SelectCharacter(character) {
             break;
         case 4:
             if (MagePlayer.unlocked) {
-                descriptionText.innerText = "The boss when you unlock him as a playable character. Has an active ability to switch between three elements: Fire, Ice, and Wind."
+                descriptionText.innerText = "Has an active ability to switch between three elements: Fire, Ice, and Wind. Each element has its own projectile with different functions."
 
             }
             else {
@@ -212,7 +225,7 @@ function SelectCharacter(character) {
             break;
         case 5:
             if (NecromancerPlayer.unlocked) {
-                descriptionText2.innerText = "Spawns the souls of slain enemies. These souls will go towards the nearest enemy and collide with them. No they do not inheit the abilities of the enemy they came from that would be too much effort"
+                descriptionText2.innerText = "Spawns the souls of slain enemies. These souls will go towards the nearest enemy and collide with them."
 
             }
             else {
@@ -328,15 +341,6 @@ async function Commence() {
     for (let i = 0; i < list.length; i++) {
         list[i].style.display = "none";
     }
-    for (let i = 0; i < boughtUpgrades.length; i++) {
-        boughtUpgrades[i] = 0;
-    }
-    for (let i = 0; i < RESTRICTEDUPGRADES.length; i++) {
-        boughtUpgrades[RESTRICTEDUPGRADES[i]] = 1;
-    }
-    for (let i = 0; i < RESTRICTEDTIER2UPGRADES.length; i++) {
-        boughtTier2Upgrades[RESTRICTEDTIER2UPGRADES[i]] = 1;
-    }
     //document.querySelectorAll('img').forEach(img => img.remove());
     document.getElementById("loadingPage").style.display = "block";
     Start();
@@ -402,10 +406,18 @@ function Start() {
         misprintValue:0,
         nextDisaster:300,
         chosenDisaster:0,
+        blacklistedEnemies:{tier1:[], tier2:[], tier3:[], tier4:[]},
     };
     for(let i=0;i<UPGRADES.length;i++){
-        UPGRADES[i]={onclick:originalUpgrades[i].onclick, text:originalUpgrades[i].text, defaultValue:originalUpgrades[i].defaultValue, image:originalUpgrades[i].image};
+        UPGRADES[i]={onclick:originalUpgrades[i].onclick, text:originalUpgrades[i].text, defaultValue:originalUpgrades[i].defaultValue, image:originalUpgrades[i].image, upgradeObject:originalUpgrades[i].upgradeObject};
     }
+    for (let i = 0; i < boughtTier2Upgrades.length; i++) {
+        boughtTier2Upgrades[i] = 0;
+    }
+    for (let i = 0; i < boughtTier3Upgrades.length; i++) {
+        boughtTier3Upgrades[i] = 0;
+    }
+    
     healthPotionSpawnTimer = Math.random() * 600 + 700;
     xpBagTimer = Math.random() * 200 + 200;
     timeElapsed = 0;
@@ -597,6 +609,8 @@ function Start() {
     initialTopBorder = mapBorders.topBorder;
     initialBottomBorder = mapBorders.bottomBorder;
     InitializeStats();
+    
+    blacklistEnemies(gameState);
     if (gamemode == 0) {
         DisableAllEnemies();
         BasicEnemy.isActive = true;
@@ -862,120 +876,119 @@ function SpawnStructures(){
 
 
 }
-if (typeof window !== "undefined") {
-    window.addEventListener("beforeunload", (e) => {
-        localStorage.setItem("currentGamestate", JSON.stringify(gameState));
-        localStorage.setItem("currentPlayer", JSON.stringify(player));
-        
-        localStorage.setItem("leftControl", controls["left"]);
-        localStorage.setItem("rightControl", controls["right"]);
-        localStorage.setItem("upControl", controls["up"]);
-        localStorage.setItem("downControl", controls["down"]);
-        localStorage.setItem("ability1Control", controls["ability1"]);
-        localStorage.setItem("ability2Control", controls["ability2"]);
-        localStorage.setItem("ability3Control", controls["ability3"]);
-        localStorage.setItem("ability4Control", controls["ability4"]);
-        localStorage.setItem("ability5Control", controls["ability5"]);
-        localStorage.setItem("pause2Control", controls["pause2"]);
-        localStorage.setItem("levelUpControl", controls["levelUp"]);
-        localStorage.setItem("skipWaveControl", controls["skipWave"]);
-        localStorage.setItem("dealDamageControl", controls["dealDamage"]);
+window.addEventListener("beforeunload", (e) => {
+    
+    localStorage.setItem("leftControl", controls["left"]);
+    localStorage.setItem("rightControl", controls["right"]);
+    localStorage.setItem("upControl", controls["up"]);
+    localStorage.setItem("downControl", controls["down"]);
+    localStorage.setItem("ability1Control", controls["ability1"]);
+    localStorage.setItem("ability2Control", controls["ability2"]);
+    localStorage.setItem("ability3Control", controls["ability3"]);
+    localStorage.setItem("ability4Control", controls["ability4"]);
+    localStorage.setItem("ability5Control", controls["ability5"]);
+    
+    localStorage.setItem("pause2Control", controls["pause2"]);
+    localStorage.setItem("levelUpControl", controls["levelUp"]);
+    localStorage.setItem("skipWaveControl", controls["skipWave"]);
+    localStorage.setItem("dealDamageControl", controls["dealDamage"]);
 
-        for (let i = 0; i < ENEMYTYPES.length; i++) {
-            localStorage.setItem(ENEMYTYPES[i].name + "Found", ENEMYTYPES[i].seen);
+    for (let i = 0; i < ENEMYTYPES.length; i++) {
+        localStorage.setItem(ENEMYTYPES[i].name + "Found", ENEMYTYPES[i].seen);
+    }
+    
+    for (let i in gamemodeUnlocked) {
+        localStorage.setItem(i + "Found", gamemodeUnlocked[i]);
+    }
+    for (let i = 0; i < gamemodeBeaten.length; i++) {
+        localStorage.setItem("GamemodeBeaten"+i, gamemodeBeaten[i]);
+    }
+
+
+    localStorage.setItem("LaserBossFound", LaserBoss.seen);
+    localStorage.setItem("IceBossFound", IceBoss.seen);
+    localStorage.setItem("BouncyBossFound", BouncyBoss.seen);
+    localStorage.setItem("MageBossFound", MageBoss.seen);
+    localStorage.setItem("BulletHellBossFound", BulletHellBoss.seen);
+    localStorage.setItem("WeakenBossFound", WeakenBoss.seen);
+
+    localStorage.setItem("GambleBossFound", GambleBoss.seen);
+    localStorage.setItem("SnakeBossFound", SnakeBoss.seen);
+    localStorage.setItem("HealerBossFound", HealerBoss.seen);
+    localStorage.setItem("EngineerBossFound", EngineerBoss.seen);
+    localStorage.setItem("FarmerBossFound", FarmerBoss.seen);
+    localStorage.setItem("ShadowBossFound", FarmerBoss.seen);
+
+    localStorage.setItem("TankPlayerUnlocked", TankPlayer.unlocked);
+    localStorage.setItem("HealerPlayerUnlocked", HealerPlayer.unlocked);
+    localStorage.setItem("MagePlayerUnlocked", MagePlayer.unlocked);
+    localStorage.setItem("NecromancerPlayerUnlocked", NecromancerPlayer.unlocked);
+    localStorage.setItem("PheonixPlayerUnlocked", PheonixPlayer.unlocked);
+    localStorage.setItem("BuilderPlayerUnlocked", BuilderPlayer.unlocked);
+    localStorage.setItem("ShapeshifterPlayerUnlocked", ShapeshifterPlayer.unlocked);
+
+    localStorage.setItem("ShowHealthbarSetting", showHealthBars);
+});
+document.addEventListener('DOMContentLoaded', () => {
+    if (localStorage.getItem("leftControl") != null) controls["left"] = localStorage.getItem("leftControl");
+    if (localStorage.getItem("rightControl") != null) controls["right"] = localStorage.getItem("rightControl");
+    if (localStorage.getItem("upControl") != null) controls["up"] = localStorage.getItem("upControl");
+    if (localStorage.getItem("downControl") != null) controls["down"] = localStorage.getItem("downControl");
+    if (localStorage.getItem("ability1Control") != null) controls["ability1"] = localStorage.getItem("ability1Control");
+    if (localStorage.getItem("ability2Control") != null) controls["ability2"] = localStorage.getItem("ability2Control");
+    if (localStorage.getItem("ability3Control") != null) controls["ability3"] = localStorage.getItem("ability3Control");
+    if (localStorage.getItem("ability4Control") != null) controls["ability4"] = localStorage.getItem("ability4Control");
+    if (localStorage.getItem("ability5Control") != null) controls["ability5"] = localStorage.getItem("ability5Control");
+
+    if (localStorage.getItem("pause2Control") != null) controls["pause2"] = localStorage.getItem("pause2Control");
+    if (localStorage.getItem("levelUpControl") != null) controls["levelUp"] = localStorage.getItem("levelUpControl");
+    if (localStorage.getItem("skipWaveControl") != null) controls["skipWave"] = localStorage.getItem("skipWaveControl");
+    if (localStorage.getItem("dealDamageControl") != null) controls["dealDamage"] = localStorage.getItem("dealDamageControl");
+    
+    Object.keys(localStorage).filter(k => localStorage.getItem(k) === "undefined").forEach(k => localStorage.removeItem(k));
+    for (let i = 0; i < ENEMYTYPES.length; i++) {
+        ENEMYTYPES[i].seen = JSON.parse(localStorage.getItem(ENEMYTYPES[i].name + "Found"))
+    }
+
+    for (let i in gamemodeUnlocked) {
+        gamemodeUnlocked.i=JSON.parse(localStorage.getItem(gamemodeUnlocked.i+ "Found"))
+        localStorage.setItem(i + "Found", gamemodeUnlocked[i]);
+    }
+    for (let i = 0; i < gamemodeBeaten.length; i++) {
+        if(JSON.parse(localStorage.getItem("GamemodeBeaten"+i))==null)continue;
+        gamemodeBeaten[i] = JSON.parse(localStorage.getItem("GamemodeBeaten"+i));
+        if(i>1 && gamemodeBeaten[i]==1){
+            gamemodeBeatenCount++;
         }
-        
-        for (let i in gamemodeUnlocked) {
-            localStorage.setItem(i + "Found", gamemodeUnlocked[i]);
-        }
-        for (let i = 0; i < gamemodeBeaten.length; i++) {
-            localStorage.setItem("GamemodeBeaten"+i, gamemodeBeaten[i]);
-        }
+    }
 
+    LaserBoss.seen = JSON.parse(localStorage.getItem("LaserBossFound"));
+    IceBoss.seen = JSON.parse(localStorage.getItem("IceBossFound"));
+    BouncyBoss.seen = JSON.parse(localStorage.getItem("BouncyBossFound"));
+    MageBoss.seen = JSON.parse(localStorage.getItem("MageBossFound"));
+    BulletHellBoss.seen = JSON.parse(localStorage.getItem("BulletHellBossFound"));
+    WeakenBoss.seen=JSON.parse(localStorage.getItem("WeakenBossFound"));
 
-        localStorage.setItem("LaserBossFound", LaserBoss.seen);
-        localStorage.setItem("IceBossFound", IceBoss.seen);
-        localStorage.setItem("BouncyBossFound", BouncyBoss.seen);
-        localStorage.setItem("MageBossFound", MageBoss.seen);
-        localStorage.setItem("BulletHellBossFound", BulletHellBoss.seen);
-        localStorage.setItem("WeakenBossFound", WeakenBoss.seen);
+    GambleBoss.seen = JSON.parse(localStorage.getItem("GambleBossFound"));
+    SnakeBoss.seen = JSON.parse(localStorage.getItem("SnakeBossFound"));
+    HealerBoss.seen = JSON.parse(localStorage.getItem("HealerBossFound"));
+    EngineerBoss.seen = JSON.parse(localStorage.getItem("EngineerBossFound"));
+    FarmerBoss.seen = JSON.parse(localStorage.getItem("FarmerBossFound"));
+    ShadowBoss.seen = JSON.parse(localStorage.getItem("ShadowBossFound"));
 
-        localStorage.setItem("GambleBossFound", GambleBoss.seen);
-        localStorage.setItem("SnakeBossFound", SnakeBoss.seen);
-        localStorage.setItem("HealerBossFound", HealerBoss.seen);
-        localStorage.setItem("EngineerBossFound", EngineerBoss.seen);
-        localStorage.setItem("FarmerBossFound", FarmerBoss.seen);
-        localStorage.setItem("ShadowBossFound", FarmerBoss.seen);
+    BasicPlayer.unlocked = true;
+    if (JSON.parse(localStorage.getItem("TankPlayerUnlocked")) != null) TankPlayer.unlocked = JSON.parse(localStorage.getItem("TankPlayerUnlocked"));
 
-        localStorage.setItem("TankPlayerUnlocked", TankPlayer.unlocked);
-        localStorage.setItem("HealerPlayerUnlocked", HealerPlayer.unlocked);
-        localStorage.setItem("MagePlayerUnlocked", MagePlayer.unlocked);
-        localStorage.setItem("NecromancerPlayerUnlocked", NecromancerPlayer.unlocked);
-        localStorage.setItem("PheonixPlayerUnlocked", PheonixPlayer.unlocked);
-        localStorage.setItem("BuilderPlayerUnlocked", BuilderPlayer.unlocked);
-        localStorage.setItem("ShapeshifterPlayerUnlocked", ShapeshifterPlayer.unlocked);
+    if (JSON.parse(localStorage.getItem("HealerPlayerUnlocked")) != null) HealerPlayer.unlocked = JSON.parse(localStorage.getItem("HealerPlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("MagePlayerUnlocked")) != null) MagePlayer.unlocked = JSON.parse(localStorage.getItem("MagePlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("NecromancerPlayerUnlocked")) != null) NecromancerPlayer.unlocked = JSON.parse(localStorage.getItem("NecromancerPlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("PheonixPlayerUnlocked")) != null) PheonixPlayer.unlocked = JSON.parse(localStorage.getItem("PheonixPlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("BuilderPlayerUnlocked")) != null) BuilderPlayer.unlocked = JSON.parse(localStorage.getItem("BuilderPlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("ShapeshifterPlayerUnlocked")) != null) ShapeshifterPlayer.unlocked = JSON.parse(localStorage.getItem("ShapeshifterPlayerUnlocked"));
+    if (JSON.parse(localStorage.getItem("ShowHealthbarSetting")) != null) showHealthBars = JSON.parse(localStorage.getItem("ShowHealthbarSetting"));
 
-        localStorage.setItem("ShowHealthbarSetting", showHealthBars);
-    });
-    document.addEventListener('DOMContentLoaded', () => {
-        if (localStorage.getItem("leftControl") != null) controls["left"] = localStorage.getItem("leftControl");
-        if (localStorage.getItem("rightControl") != null) controls["right"] = localStorage.getItem("rightControl");
-        if (localStorage.getItem("upControl") != null) controls["up"] = localStorage.getItem("upControl");
-        if (localStorage.getItem("downControl") != null) controls["down"] = localStorage.getItem("downControl");
-        if (localStorage.getItem("ability1Control") != null) controls["ability1"] = localStorage.getItem("ability1Control");
-        if (localStorage.getItem("ability2Control") != null) controls["ability2"] = localStorage.getItem("ability2Control");
-        if (localStorage.getItem("ability3Control") != null) controls["ability3"] = localStorage.getItem("ability3Control");
-        if (localStorage.getItem("ability4Control") != null) controls["ability4"] = localStorage.getItem("ability4Control");
-        if (localStorage.getItem("ability5Control") != null) controls["ability5"] = localStorage.getItem("ability5Control");
-        if (localStorage.getItem("pause2Control") != null) controls["pause2"] = localStorage.getItem("pause2Control");
-        if (localStorage.getItem("levelUpControl") != null) controls["levelUp"] = localStorage.getItem("levelUpControl");
-        if (localStorage.getItem("skipWaveControl") != null) controls["skipWave"] = localStorage.getItem("skipWaveControl");
-        if (localStorage.getItem("dealDamageControl") != null) controls["dealDamage"] = localStorage.getItem("dealDamageControl");
-        
-        Object.keys(localStorage).filter(k => localStorage.getItem(k) === "undefined").forEach(k => localStorage.removeItem(k));
-        for (let i = 0; i < ENEMYTYPES.length; i++) {
-            ENEMYTYPES[i].seen = JSON.parse(localStorage.getItem(ENEMYTYPES[i].name + "Found"))
-        }
+});
 
-        for (let i in gamemodeUnlocked) {
-            gamemodeUnlocked.i=JSON.parse(localStorage.getItem(gamemodeUnlocked.i+ "Found"))
-            localStorage.setItem(i + "Found", gamemodeUnlocked[i]);
-        }
-        for (let i = 0; i < gamemodeBeaten.length; i++) {
-            if(JSON.parse(localStorage.getItem("GamemodeBeaten"+i))==null)continue;
-            gamemodeBeaten[i] = JSON.parse(localStorage.getItem("GamemodeBeaten"+i));
-            if(i>1 && gamemodeBeaten[i]==1){
-                gamemodeBeatenCount++;
-            }
-        }
-
-        LaserBoss.seen = JSON.parse(localStorage.getItem("LaserBossFound"));
-        IceBoss.seen = JSON.parse(localStorage.getItem("IceBossFound"));
-        BouncyBoss.seen = JSON.parse(localStorage.getItem("BouncyBossFound"));
-        MageBoss.seen = JSON.parse(localStorage.getItem("MageBossFound"));
-        BulletHellBoss.seen = JSON.parse(localStorage.getItem("BulletHellBossFound"));
-        WeakenBoss.seen=JSON.parse(localStorage.getItem("WeakenBossFound"));
-
-        GambleBoss.seen = JSON.parse(localStorage.getItem("GambleBossFound"));
-        SnakeBoss.seen = JSON.parse(localStorage.getItem("SnakeBossFound"));
-        HealerBoss.seen = JSON.parse(localStorage.getItem("HealerBossFound"));
-        EngineerBoss.seen = JSON.parse(localStorage.getItem("EngineerBossFound"));
-        FarmerBoss.seen = JSON.parse(localStorage.getItem("FarmerBossFound"));
-        ShadowBoss.seen = JSON.parse(localStorage.getItem("ShadowBossFound"));
-
-        BasicPlayer.unlocked = true;
-        if (JSON.parse(localStorage.getItem("TankPlayerUnlocked")) != null) TankPlayer.unlocked = JSON.parse(localStorage.getItem("TankPlayerUnlocked"));
-
-        if (JSON.parse(localStorage.getItem("HealerPlayerUnlocked")) != null) HealerPlayer.unlocked = JSON.parse(localStorage.getItem("HealerPlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("MagePlayerUnlocked")) != null) MagePlayer.unlocked = JSON.parse(localStorage.getItem("MagePlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("NecromancerPlayerUnlocked")) != null) NecromancerPlayer.unlocked = JSON.parse(localStorage.getItem("NecromancerPlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("PheonixPlayerUnlocked")) != null) PheonixPlayer.unlocked = JSON.parse(localStorage.getItem("PheonixPlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("BuilderPlayerUnlocked")) != null) BuilderPlayer.unlocked = JSON.parse(localStorage.getItem("BuilderPlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("ShapeshifterPlayerUnlocked")) != null) ShapeshifterPlayer.unlocked = JSON.parse(localStorage.getItem("ShapeshifterPlayerUnlocked"));
-        if (JSON.parse(localStorage.getItem("ShowHealthbarSetting")) != null) showHealthBars = JSON.parse(localStorage.getItem("ShowHealthbarSetting"));
-
-    });
-}
 function SetMisprint(value){
     misprintValue=value;
     let text="Current: ";
@@ -991,82 +1004,67 @@ function SetMisprint(value){
 
 
 
+function giveUpgrade(index, amount, player, text){
+    if(index==11){
+        Gamble(1, player);
+        player.calculateUpgrades("upgradeBought");
+        
+    }
+    else if(player.inventory.length<7){
+        player.inventory.push(new UPGRADES[index].upgradeObject(index, amount, text, 1));
+        player.calculateUpgrades("upgradeBought");
+        ChangePage('gamePage', false)
+    }
+}
 
+function giveTier2Upgrade(index, amount, player, text){
+    if(player.inventory.length<7){
+        player.inventory.push(new TIER2UPGRADES[index].upgradeObject(index, amount, text, 2));
+        ChangePage('gamePage', false)
+    }
+}
 
 
 function increaseDamage(amount, player){
-    console.log(amount);
-    if(gamemode==100){
-        socket.emit("buyUpgrade", {type: "stat", stat:"damage", amount:amount});
-        socket.emit("changeBoughtUpgrades", {index: 0, amount:0.5});
+    // if(gamemode==100){
+    //     socket.emit("buyUpgrade", {type: "stat", stat:"damage", amount:amount});
+    //     socket.emit("changeBoughtUpgrades", {index: 0, amount:0.5});
+    // }
+    // else{
+    //     player.damage += amount;
+    //     player.boughtUpgrades[0]+=0.5;
+    // }
+    //boughtTier2Upgrades[0]+=0.5;
+        // if(amount==1){
+        //     boughtTier2Upgrades[0]=1;
+        //     player.boughtUpgrades[0]=1;
+        // }
+    if(player.inventory.length<5){
+        player.inventory.push(new IncreaseDamageUpgrade(0, amount));
+        ChangePage('gamePage', false)
     }
-    else{
-        player.damage += amount;
-        player.boughtUpgrades[0]+=0.5;
-    }
-    boughtTier2Upgrades[0]+=0.5;
-    if(amount==1){
-        boughtTier2Upgrades[0]=1;
-        player.boughtUpgrades[0]=1;
-    }
-    
-    ChangePage('gamePage', false)
 }
 
 function increaseMaxHealth(amount, player){
-    if(chosenCharacter!=6){
-        if(gamemode==100){
-            socket.emit("buyUpgrade", {type: "stat", stat:"health", amount:amount});
-            socket.emit("buyUpgrade", {type: "stat", stat:"maxHealth", amount:amount});
-            socket.emit("buyUpgrade", {type: "stat", stat:"originalMaxHealth", amount:amount});
-        }
-        else{
-            player.health += amount;
-            player.maxHealth += amount;
-            player.originalMaxHealth+=amount;
-        }
+    if(player.inventory.length<5){
+        player.inventory.push(new IncreaseMaxHealthUpgrade(1, amount));
+        ChangePage('gamePage', false)
     }
-    ChangePage('gamePage', false)
 }
 
 function increaseProjectiles(amount, player){
-    if(gamemode==100){
-        socket.emit("buyUpgrade", {type: "stat", stat:"projectiles", amount:amount});
-        socket.emit("changeBoughtUpgrades", {index: 2, amount:0.5});
+    if(player.inventory.length<5){
+        player.inventory.push(new IncreaseProjectilesUpgrade(2, amount));
+        ChangePage('gamePage', false)
     }
-    else{
-        player.projectiles += amount;
-        player.boughtUpgrades[2]+=0.5;
-    }
-    boughtTier2Upgrades[2]+=0.5;
-    
-    if(amount==4){
-        boughtTier2Upgrades[2]=1;
-        player.boughtUpgrades[2]=1;
-    }
-    
-    ChangePage('gamePage', false)
 }
 
 function addFrostProjectiles(amount, player){
-    if(player.boughtUpgrades[3]==0){
-        if(gamemode==100){
-            socket.emit("changeBoughtUpgrades", {index: 3, amount:0.001});
-            socket.emit("changeBoughtUpgrades", {index: 22, amount:-1});
-        }
-        else{
-            player.boughtUpgrades[22]=0;
-            player.boughtUpgrades[3]=0.1;
-        }
+    if(player.inventory.length<5){
+        player.inventory.push(new AddFrostProjectileUpgrade(2, amount));
+        ChangePage('gamePage', false)
     }
-    if(gamemode==100){
-        socket.emit("buyUpgrade", {type: "stat", stat:"frostProjectiles", amount:amount});
-        socket.emit("buyUpgrade", {type: "changeStat", stat:"frostProjectileMaxCooldown", amount:0});
-    }
-    else{
-        player.frostProjectiles += amount;
-        player.frostProjectileMaxCooldown = 100 / player.frostProjectiles;
-    }
+    
     ChangePage('gamePage', false)
 }
 function addLaserProjectiles(amount, player){
@@ -1118,8 +1116,6 @@ function multiplyXPGain(amount, player){
         socket.emit("changeBoughtUpgrades", {index: 7, amount:1});
     }
     else{
-        player.xpMultiplier *= amount;
-        player.boughtUpgrades[7] =1;
     }
     ChangePage('gamePage', false)
 }
@@ -1151,12 +1147,15 @@ function addTimeWarp(amount, player){
         player.abilities.push(temp)
         gameState.abilityIcons.push(temp);
         player.boughtUpgrades[25] = 0;
-        player.boughtUpgrades[36] = 0;
+        
+    if(player.boughtUpgrades[36]==1){
+        player.boughtUpgrades[36]=0;
+    }
     }
     player.boughtUpgrades[9] = 1;
     ChangePage('gamePage', false)
 }
-function AddPassiveHealing(amount, player){
+function addPassiveHealing(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"passiveHealing", amount:amount});
     }
@@ -1197,7 +1196,7 @@ function AddProtectorBullet(amount, player){
     player.boughtUpgrades[27]=0;
     ChangePage('gamePage', false)
 }
-function AddShield(health, player){
+function addShield(health, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"playerShield", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 14, amount:1});
@@ -1311,54 +1310,50 @@ function Roll(){
                 if (player.health <= 0) {
                     EndGame(false);
                 }
-                ChangePage('gamePage', false)
                 break;
             case 1:
                 player.speed -= 1;
-                ChangePage('gamePage', false)
                 break;
             case 2:
-                ChangePage('gamePage', false)
                 break;
             case 3:
                 player.health = Math.min(player.health + 10, player.maxHealth);
-                ChangePage('gamePage', false)
                 break;
             case 4:
                 player.speed += 2;
-                ChangePage('gamePage', false)
                 break;
             case 5:
-                increaseDamage(0.5, player);
+                player.damage+=0.5;
                 break;
             case 6:
-                increaseProjectiles(2, player);
+                player.projectiles+=2;
                 break;
             case 7:
-                addSiphon(0.25, player);
+                player.siphon+=0.25;
                 break;
             case 8:
-                increaseProjectiles(4, player);
+                player.projectiles+=4;
                 break;
             case 9:
-                increaseMaxHealth(15, player);
+                player.maxHealth+=15;
                 break;
             case 10:
-                increaseDamage(1, player);
+                player.damage+=1;
                 break;
             case 11:
-                multiplyXPGain(2, player);
+                player.xpMultiplier*=2;
                 break;
             case 12:
-                increaseDamage(1.5, player);
+                player.damage+=1.5;
                 break;
             case 13:
-                increaseMaxHealth(30, player);
+                player.maxHealth+=30;
                 break;
         }
+        ChangePage('gamePage', false)
     }
 }
-function TradeoffDeal(amount, player){
+function tradeoffDeal(amount, player){
     if(gamemode==100){
         
         socket.emit("buyUpgrade", {type: "changeStat", stat:"damageMultiplier", amount:amount});
@@ -1386,7 +1381,7 @@ function BulletDeleterAbility(amount, player){
     player.boughtUpgrades[15] = 1;
     ChangePage('gamePage', false)
 }
-function IncreaseProjectileSize(amount, player){
+function increaseProjectileSize(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "changeStat", stat:"projectileSizeMultiplier", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 16, amount:0.5});
@@ -1397,17 +1392,17 @@ function IncreaseProjectileSize(amount, player){
     player.boughtUpgrades[16]+=0.5;
     ChangePage('gamePage', false)
 }
-function HalveCollisionDamage(amount, player){
+function halveCollisionDamage(amount, player){
     player.collisionDamageMultiplier *=amount;
     boughtTier2Upgrades[3]=1;
     ChangePage('gamePage', false)
 }
-function IncreaseHealthPotionDensity(amount, player){
+function increaseHealthPotionDensity(amount, player){
     healthPotionSpawnMultiplier *=amount;
     boughtTier2Upgrades[5]=1;
     ChangePage('gamePage', false)
 }
-function MakeIceBulletsPierce(amount, player){
+function makeIceBulletsPierce(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "changeStat", stat:"iceBulletsPierce", amount:0});
         socket.emit("changeBoughtUpgrades", {index: 17, amount:1});
@@ -1418,7 +1413,7 @@ function MakeIceBulletsPierce(amount, player){
     player.boughtUpgrades[17]=1;
     ChangePage('gamePage', false)
 }
-function IncreaseFireDamage(amount, player){
+function increaseFireDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"fireDamage", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 18, amount:0.5});
@@ -1429,7 +1424,7 @@ function IncreaseFireDamage(amount, player){
     player.boughtUpgrades[18]+=0.5;
     ChangePage('gamePage', false)
 }
-function PassiveSpawns(amount,player){
+function passiveSpawns(amount,player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "changeStat", stat:"passiveSpawning", amount:0});
         socket.emit("changeBoughtUpgrades", {index: 19, amount:1});
@@ -1440,7 +1435,7 @@ function PassiveSpawns(amount,player){
     player.boughtUpgrades[19]=1;
     ChangePage('gamePage', false)
 }
-function AddShockwave(amount,player){
+function addShockwave(amount,player){
     
     let temp = new ShockwaveIcon(50, player.abilities.length)
     player.abilities.push(temp)
@@ -1448,7 +1443,7 @@ function AddShockwave(amount,player){
     boughtTier2Upgrades[6] = 1;
     ChangePage('gamePage', false)
 }
-function IncreaseTornadoDamage(amount, player){
+function increaseTornadoDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"tornadoDamage", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 20, amount:0.5});
@@ -1459,17 +1454,17 @@ function IncreaseTornadoDamage(amount, player){
     player.boughtUpgrades[20]+=0.5;
     ChangePage('gamePage', false)
 }
-function AddRebirth(amount, player){
+function addRebirth(amount, player){
     player.rebirth+=1;
     boughtTier2Upgrades[7]=1;
     ChangePage('gamePage', false)
 }
-function AddWindAttack(amount, player){
+function addWindAttack(amount, player){
     if(chosenCharacter!=4)player.windProjectiles+=amount;
     else player.projectiles+=amount;
     ChangePage('gamePage', false)
 }
-function AddSpeed(amount, player){
+function addSpeed(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"speed", amount:1});
     }
@@ -1478,7 +1473,7 @@ function AddSpeed(amount, player){
     }
     ChangePage('gamePage', false)
 }
-function IncreaseSlowedDamage(amount, player){
+function increaseSlowedDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "changeStat", stat:"slowedDamageMultiplier", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 22, amount:1});
@@ -1489,7 +1484,7 @@ function IncreaseSlowedDamage(amount, player){
     player.boughtUpgrades[22]=1;
     ChangePage('gamePage', false)
 }
-function IncreaseBombDamage(amount, player){
+function increaseBombDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"bombDamage", amount:amount});
     }
@@ -1499,7 +1494,7 @@ function IncreaseBombDamage(amount, player){
     
     ChangePage('gamePage', false)
 }
-function IncreaseLaserDamage(amount, player){
+function increaseLaserDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"laserDamage", amount:amount});
     }
@@ -1508,7 +1503,7 @@ function IncreaseLaserDamage(amount, player){
     }
     ChangePage('gamePage', false)
 }
-function AddTimeStop(amount,player){
+function addTimeStop(amount,player){
     if(gamemode==100){
         
     }
@@ -1518,7 +1513,7 @@ function AddTimeStop(amount,player){
     player.boughtUpgrades[25] = 1;
     ChangePage('gamePage', false)
 }
-function AddBouncingProjectile(amount, player){
+function addBouncingProjectile(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"bouncingProjectiles", amount:amount});
         socket.emit("buyUpgrade", {type: "changeStat", stat:"bouncingProjectileMaxCooldown", amount:amount});
@@ -1531,7 +1526,7 @@ function AddBouncingProjectile(amount, player){
     player.boughtUpgrades[28]=0;
     ChangePage('gamePage', false)
 }
-function IncreaseProtectorDamage(amount, player){
+function increaseProtectorDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"protectorDamage", amount:amount});
     }
@@ -1541,13 +1536,13 @@ function IncreaseProtectorDamage(amount, player){
     
     ChangePage('gamePage', false)
 }
-function AddNuke(amount,player){
+function addNuke(amount,player){
     BombIcon.version=1;
     boughtTier2Upgrades[9] = 1;
     UPGRADES[23].text=v=> `+${v*2} Bomb Damage`;
     ChangePage('gamePage', false)
 }
-function IncreaseBouncingBulletDamage(amount, player){
+function increaseBouncingBulletDamage(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"bouncingBulletDamage", amount:amount});
     }
@@ -1557,7 +1552,7 @@ function IncreaseBouncingBulletDamage(amount, player){
     
     ChangePage('gamePage', false)
 }
-function AddStrengthPotions(amount, player){
+function addStrengthPotions(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "other", stat:"spawnStrengthPotions", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 29, amount:1});
@@ -1566,12 +1561,14 @@ function AddStrengthPotions(amount, player){
     }
     else{
         gameState.strengthPotionSpawnRate+=amount;
-        player.boughtUpgrades[36] = 0;
+        if(player.boughtUpgrades[36]==1){
+            player.boughtUpgrades[36]=0;
+        }
     }
     player.boughtUpgrades[29] = 1;
     ChangePage('gamePage', false)
 }
-function AddStrengthBuff(amount, player){
+function addStrengthBuff(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"overheal", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 30, amount:1});
@@ -1580,12 +1577,15 @@ function AddStrengthBuff(amount, player){
     }
     else{
         player.overheal+=1;
-        player.boughtUpgrades[36] = 0;
+        
+        if(player.boughtUpgrades[36]==1){
+            player.boughtUpgrades[36]=0;
+        }
     }
     player.boughtUpgrades[30] = 1;
     ChangePage('gamePage', false)
 }
-function AddSentryTower(amount,player){
+function addSentryTower(amount,player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"sentryTower", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 31, amount:1});
@@ -1598,7 +1598,7 @@ function AddSentryTower(amount,player){
     }
     ChangePage('gamePage', false)
 }
-function AddDamageAuraTower(amount,player){
+function addDamageAuraTower(amount,player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"damageAuraTower", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 32, amount:1});
@@ -1611,7 +1611,7 @@ function AddDamageAuraTower(amount,player){
     }
     ChangePage('gamePage', false)
 }
-function AddHealAuraTower(amount,player){
+function addHealAuraTower(amount,player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"healAuraTower", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 33, amount:1});
@@ -1624,7 +1624,7 @@ function AddHealAuraTower(amount,player){
     }
     ChangePage('gamePage', false)
 }
-function AddLaserTower(amount,player){
+function addLaserTower(amount,player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"laserTower", amount:1});
         socket.emit("changeBoughtUpgrades", {index: 34, amount:1});
@@ -1637,7 +1637,7 @@ function AddLaserTower(amount,player){
     }
     ChangePage('gamePage', false)
 }
-function AddPassiveBolts(amount, player){
+function addPassiveBolts(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "stat", stat:"passiveBoltProduction", amount:amount});
     }
@@ -1646,7 +1646,7 @@ function AddPassiveBolts(amount, player){
     }
     ChangePage('gamePage', false)
 }
-function DoublePositiveEffects(amount,player){
+function doublePositiveEffects(amount,player){
     if(gamemode==100){
         
         socket.emit("buyUpgrade", {type: "changeStat", stat:"doublePositiveEffects", amount:1});
@@ -1655,10 +1655,10 @@ function DoublePositiveEffects(amount,player){
     else{
         player.doublePositiveEffects=true;
     }
-    player.boughtUpgrades[36] = 1;
+    player.boughtUpgrades[36] = 2;
     ChangePage('gamePage', false)
 }
-function AddRegeneration(amount,player){
+function addRegeneration(amount,player){
     if(gamemode==100){
         
         socket.emit("changeBoughtUpgrades", {index: 37, amount:1});
@@ -1666,9 +1666,12 @@ function AddRegeneration(amount,player){
     else{
     }
     player.boughtUpgrades[37] = 1;
+    if(player.boughtUpgrades[36]==1){
+        player.boughtUpgrades[36]=0;
+    }
     ChangePage('gamePage', false)
 }
-function AddBlackHole(amount, player){
+function addBlackHole(amount, player){
     if(gamemode==100){
         socket.emit("buyUpgrade", {type: "object", stat:"blackHole", amount:amount});
         socket.emit("changeBoughtUpgrades", {index: 38, amount:1});
@@ -1681,7 +1684,7 @@ function AddBlackHole(amount, player){
     }
     ChangePage('gamePage', false)
 }
-function GiveAbility(amount, player){
+function giveAbility(amount, player){
     let temp=new ENEMYTYPES[amount](ENEMYTYPES[amount].speed, ENEMYTYPES[amount].health);
     temp.owner=player;
     temp.x=player.x;
@@ -1741,7 +1744,7 @@ function GiveAbility(amount, player){
     }
     ChangePage('gamePage', false)
 }
-function GiveBossAbility(amount, player){
+function giveBossAbility(amount, player){
     let temp=new BOSSENEMYTYPES[amount](ENEMYTYPES[amount].speed, ENEMYTYPES[amount].health, [], 1);
     temp.owner=player;
     temp.x=player.x;
@@ -1801,4 +1804,14 @@ function UnlockUpgrades3(amount, player){
     if(typeof window !=="undefined"){
     }
     ChangePage('gamePage', false)
+}
+function nukeText(amount){
+    for(let i=0;i<player.inventory.length;i++){
+        if(player.inventory[i] instanceof AddNuke){
+            return `+${amount*2} Bomb Damage`
+        }
+        else{
+            return `+${amount} Bomb Damage`;
+        }
+    }
 }

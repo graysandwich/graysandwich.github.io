@@ -243,6 +243,12 @@ function ShowEnemy(enemy){
             descriptionText.style.marginLeft="40%";
             descriptionText.innerText="/visit PortalHub \nFinding Player... \nSending a visit request... \nCouldn't warp you! \nThis island has had too many recent visits!";
             break;
+        case 40:
+            sourceImage.src="images/jumpingEnemy.webp";
+            sourceText.innerText="Source: Mega Knight from Clash Royale"
+            abilityText.innerText="Ability: Predicts the player's future location and jumps to it. Cannot be hit while jumping."
+            descriptionText.innerText="Plays percussion in a band named \"Midladder Menace\" alongside Wizard, Elite Barbarians, and Firecracker.";
+            break;
         case 1000:
             sourceImage.src="images/farmerBossCow.webp";
             sourceText.innerText="Source: The profile picture of BenQ in Codeforces"
@@ -298,4 +304,5 @@ function ShowEnemy(enemy){
             descriptionText.innerText="Grows plants at home, specifically tomatoes. Has a steady supply of them that gets depleted every time he visits his younger brother.";
             break;
     }
+
 }
