@@ -53,6 +53,12 @@ class IncreaseMaxHealth extends Upgrade{
         player.boughtUpgrades[this.index]-=0.5;
         Draw();
     }
+    
+    static checkUnlockConditions(tier, index){
+        if(super.checkUnlockConditions(tier, index)==false)return false
+        if(chosenCharacter==6)return false;
+        return true;
+    }
 }
 class IncreaseProjectiles extends Upgrade{
     constructor(index, amount, text, tier){
@@ -73,11 +79,11 @@ class AddFrostProjectile extends Upgrade{
         super(index, `+${amount} Frost Projectile`, tier);
         this.projectileIncrease=amount;
         player.frostProjectiles += amount;
-        player.frostProjectileMaxCooldown = 100 / player.frostProjectiles;
+        player.frostProjectileMaxCooldown = 75 / player.frostProjectiles;
     }
     remove(){
         player.frostProjectiles-=this.projectileIncrease;
-        player.frostProjectileMaxCooldown = 100 / player.frostProjectiles;
+        player.frostProjectileMaxCooldown = 75 / player.frostProjectiles;
     }
 }
 class AddLaserProjectiles extends Upgrade{
@@ -103,15 +109,17 @@ class AddLaserProjectiles extends Upgrade{
 class SpeedUpAttacks extends Upgrade{
     constructor(index, amount, text, tier){
         super(index, `${amount}% Faster Attack Speed`, tier);
-        this.amount=amount;
+        this.amount=amount/100;
         player.boughtUpgrades[index]+=0.25;
-        player.attackSpeed /= amount/100+1;
-        player.attackSpeedMultiplier/=amount/100+1;
+        player.attackSpeed -= player.attackSpeed*this.amount;
+        player.attackSpeedMultiplier-=player.attackSpeedMultiplier*this.amount;
+        
     }
     remove(){
         player.boughtUpgrades[this.index]-=0.25;
-        player.attackSpeed *= this.amount/100+1;
-        player.attackSpeedMultiplier*=this.amount/100+1;
+        let increase=1/(1-this.amount);
+        player.attackSpeed*=increase;
+        player.attackSpeedMultiplier*=increase;
     }
 }
 class AddSiphon extends Upgrade{
@@ -785,6 +793,7 @@ class GiveAbility extends Upgrade{
             if((value==8 || value==9 || value==10) && gameState.currentWave<3)return false;
             if((value==12 || value==13 || value==15 || value==16 || value==18) && gameState.currentWave<5)return false;
             if((value==24 || value==25) && gameState.currentWave<7)return false;
+            if(value==24 && gamemode==4)return false;
             return true;
         }
         return false;
@@ -814,6 +823,9 @@ class GiveBossAbility extends Upgrade{
                 temp.reloadSpiral*=1.5;
                 temp.reloadLooping*=1.5;
                 break;
+            case 8:
+                temp.reloadSpeed*=2;
+                break;
 
 
         }
@@ -834,6 +846,7 @@ class GiveBossAbility extends Upgrade{
         if(chosenCharacter==8){
             let value=UPGRADES[index].defaultValue;
             if(value==5 || value==7 || value==8 && gameState.currentWave<7)return false;
+            if(value==7 && gamemode==4)return false;
             return true;
         }
         return false;
@@ -1109,9 +1122,7 @@ class HealWhenAbilityUsed extends Upgrade{
         if(super.checkUnlockConditions(tier, index)==false)return false
         if(chosenCharacter==4)return false;
         if(gamemode==4 || gamemode==9)return false;
-        for(let i=0;i<player.inventory.length;i++){
-            if(player.inventory[i] instanceof Ability)return true;
-        }
+        if(player.abilities.length>0)return true;
         return false;
     }
 }
@@ -1247,5 +1258,71 @@ class GainBoltsWithTowerKills extends Upgrade{
         if(super.checkUnlockConditions(tier, index)==false)return false
         if(chosenCharacter==7)return true;
         return false;
+    }
+}
+class IncreaseDamageWhenStill extends Upgrade{
+    
+    constructor(index, amount, text, tier){
+        super(index, text, tier);
+        this.amount=amount;
+        boughtTier2Upgrades[index]+=0.5;
+    }
+    remove(){
+        boughtTier2Upgrades[this.index]-=0.5;
+    }
+    
+    calculate(type, otherInfo){
+        if(type==="dealDamage"){
+            if(player.inputs.up==false && player.inputs.down==false && player.inputs.left==false && player.inputs.right==false){
+                otherInfo.damage*=1.5;
+            }
+        }
+    }
+}
+class IncreasePierce extends Upgrade{
+    
+    constructor(index, amount, text, tier){
+        super(index, text, tier);
+        this.amount=amount;
+        boughtUpgrades[index]+=0.5;
+    }
+    remove(){
+        boughtUpgrades[this.index]-=0.5;
+    }
+    
+    calculate(type, otherInfo){
+        if(type==="createBullet"){
+            otherInfo.bullet.pierce*=this.amount;
+        }
+    }
+    static checkUnlockConditions(tier, index){
+        if(super.checkUnlockConditions(tier, index)==false)return false
+        if(chosenCharacter==8)return false;
+        return true;
+    }
+}
+class InfinitePierce extends Upgrade{
+    
+    constructor(index, amount, text, tier){
+        super(index, text, tier);
+        this.amount=amount;
+        boughtTier2Upgrades[index]+=1;
+    }
+    remove(){
+        boughtTier2Upgrades[index]-=1;
+    }
+    
+    calculate(type, otherInfo){
+        if(type==="createBullet"){
+            otherInfo.bullet.pierce*=67;
+        }
+        else if(type==="dealDamage"){
+            otherInfo.damage*=this.amount;
+        }
+    }
+    static checkUnlockConditions(tier, index){
+        if(super.checkUnlockConditions(tier, index)==false)return false
+        if(chosenCharacter==8)return false;
+        return true;
     }
 }

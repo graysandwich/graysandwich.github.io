@@ -129,9 +129,9 @@
             <h1 style="text-align: center; font-size: 67px; position: relative; top: 7px; left: 0; width: 100%; z-index: 1000; margin: 0;">Choose Your Difficulty</h1>
             
             <button onclick="SetDifficulty(1)" style="text-align: center; font-size: 67px; position: relative; top: 130px; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Easy</button>
-            <button onclick="SetDifficulty(2)" style="text-align: center; font-size: 67px; position: relative; top: 150px; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Normal</button>
-            <button onclick="SetDifficulty(3)" style="text-align: center; font-size: 67px; position: relative; top: 170px; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Hard</button>
-            <button onclick="SetDifficulty(4)" style="text-align: center; font-size: 67px; position: relative; top: 190px; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Extreme Demon</button>
+            <button onclick="SetDifficulty(2)" style="text-align: center; font-size: 67px; position: relative; top: 150px; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="normalDifficultyButton" disabled>Normal</button>
+            <button onclick="SetDifficulty(3)" style="text-align: center; font-size: 67px; position: relative; top: 170px; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="hardDifficultyButton" disabled>Hard</button>
+            <button onclick="SetDifficulty(4)" style="text-align: center; font-size: 67px; position: relative; top: 190px; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="extremeDemonDifficultyButton" disabled>Extreme Demon</button>
             <button onclick="if(gamemode==1)ChangePage('IntroPage', false); else if(gamemode==100)ChangePage('coopPage', false); else ChangePage('gamemodeSelectionPage', false);" style="text-align: center; font-size: 67px; position: relative; top: -410px; left: 80%; width: 15%; z-index: 1000; margin: 0px;">Back</button>
 
         </div>
@@ -140,10 +140,10 @@
             <div style=" font-size: 40px;position:absolute;top:20%;left:0px;width:100%; font-family: black ops one;pointer-events:none">Misprint Craziness Slider</div>
             <div for="volume"  style=" font-size: 40px;position:absolute;top:30%;left:0px;width:100%; font-family: black ops one;pointer-events:none" id="misprintDisplay">Current: 0.33X-3X</div>
             <input type="range" id="misprintSlider" name="misprint" min="1.5" max="5" value="3" step="0.1" oninput="SetMisprint(this.value)" style=" font-size: 67px; position:absolute;top:28%;left:0px;width:100%">
-            <button onclick="SetDifficulty(1)" style="text-align: center; font-size: 67px; position: absolute; top: 40%; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Easy</button>
-            <button onclick="SetDifficulty(2)" style="text-align: center; font-size: 67px; position: absolute; top: 55%; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Normal</button>
-            <button onclick="SetDifficulty(3)" style="text-align: center; font-size: 67px; position: absolute; top: 70%; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Hard</button>
-            <button onclick="SetDifficulty(4)" style="text-align: center; font-size: 67px; position: absolute; top: 85%; left: 0px; width: 100%; z-index: 1000; margin: 0px;">Extreme Demon</button>
+            <button onclick="SetDifficulty(1)" style="text-align: center; font-size: 67px; position: absolute; top: 40%; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="easyDifficultyButton">Easy</button>
+            <button onclick="SetDifficulty(2)" style="text-align: center; font-size: 67px; position: absolute; top: 55%; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="normalDifficultyButton" disabled>Normal</button>
+            <button onclick="SetDifficulty(3)" style="text-align: center; font-size: 67px; position: absolute; top: 70%; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="hardDifficultyButton" disabled>Hard</button>
+            <button onclick="SetDifficulty(4)" style="text-align: center; font-size: 67px; position: absolute; top: 85%; left: 0px; width: 100%; z-index: 1000; margin: 0px;" id="extremeDemonDifficultyButton" disabled>Extreme Demon</button>
             <button onclick="if(gamemode==1)ChangePage('IntroPage', false); else if(gamemode==100)ChangePage('coopPage', false); else ChangePage('gamemodeSelectionPage', false);" style="text-align: center; font-size: 67px; position: absolute; top: 5%; left: 80%; width: 15%; z-index: 1000; margin: 0px;">Back</button>
 
         </div>
@@ -327,6 +327,8 @@
             <button onclick="ShowEnemy(1009)" style=" font-size:30px; position:absolute; top: 280%; left: 15%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
             <button onclick="ShowEnemy(39)" style=" font-size:30px; position:absolute; top: 90%; left: 26%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
             <button onclick="ShowEnemy(40)" style=" font-size:30px; position:absolute; top: 90%; left: 37%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
+            <button onclick="ShowEnemy(41)" style=" font-size:30px; position:absolute; top: 150%; left: 23%; width: 225px; height:225px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
+            <button onclick="ShowEnemy(42)" style=" font-size:30px; position:absolute; top: 90%; left: 48%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
 
             
 
@@ -358,6 +360,59 @@
             <button onclick="ChangePage('IntroPage', false)" style="position:absolute;text-align: center; font-size: 67px; top: 0px; left: 0; width: 100%; z-index: 1000; margin: 0;">Back</button>
 
             <div class="scrollable-box" style="position: absolute; top: 12%; left: 0px; width: 100%; height: 88%; z-index: 1000; margin: 0px;">
+            
+            <h1>Update 6.1 - December 16, 2026</h1>
+            <ul>
+                <li>Added 1 new tier 4 enemy</li>
+                <li>Added 1 new tier 1 boss</li>
+                <li>Made harder difficulties locked until the previous difficulty is cleared</li>
+                <b>Developer's Note: </b>People kept jumping to the Extreme Demon difficulty right when beginning the game and then they obviously die in like wave 2. Clearing a difficulty once will unlock the next one for all minigames.
+                <li>Added 1 new tier 1 upgrade</li>
+                <li>Added 3 new tier 2 upgrades</li>
+
+                <li>Balance Changes:</li>
+                <ul>
+                    <li>Doubled pulling strength of Vortex ability</li>
+                    <b>Developer's Note: </b>Vortex was kinda weak since it didnt deal any damage. i dont wanna give it damage output since i want it to be utility so this is the best buff i got
+
+                    <li>Increased duration for Speed Boost ability (3.33s -> 3.5s)</li>
+                    <li>Increased duration for Time Stop ability (2.5s -> 3.5s)</li>
+                    <li>Decreased time between attacks for Frost Projectiles (formula: 100/[amount of frost projectiles] -> 75/[amount of frost projectiles])</li>
+                    <b>Developer's Note: </b>All these utility upgrades are being buffed. Before the big update, these would be chosen when there are no better upgrade options. Now, they aren't chosen that much since damage is the highest priority.
+
+                    <li>Increased attack increase for "+20% attack speed" upgrade (20% -> 25%)</li>
+                    <li>"+25% attack speed" upgrade now affects Bouncing Bullet, Frost Projectile, and Tornado Projectile reload speed</li>
+                    <b>Developer's Note: </b>Also it turns out that the attack speed increase was bugged to only be around a 17% increase so that's also fixed. the attack speed buffs used to be an easy pick when there were no other good upgrades to choose from but with limited slots it became kinda useless. 
+                
+                    <li>Doubled damage requirements for "Protectors Upgrade After Dealing 25, 100, and 250 Damage" upgrade</li>
+                    <b>Developer's Note: </b>It turns out that it's not that difficult to reach these thresholds so they're being increased.
+                
+                    <li>Decreased enemy health for the "One Shot" gamemode (0.75x base health -> 0.5x)</li>
+                    
+                    <li>Decreased health of Alchemist (35 -> 27)</li>
+                    <b>Developer's Note: </b>Combined with the healing this enemy had too much health, especially for a ranged enemy.
+
+                    <li>Increased health of Mega Knight (30 -> 33)</li>
+                    <b>Developer's Note: </b>Mega Knight should have more health since it is fast and is meant to be close to the player. 
+                    <li>Decreased health of Filibuster (20 -> 18)</li>
+                    <li>Decreased health of Furnace Zombie (20 -> 16)</li>
+                    <li>Decreased health of Arena Closer (15 -> 14)</li>
+                    <li>Decreased health of Air Sweeper (27 -> 25)</li>
+                    <li>Decreased health of Splitty (15 -> 14)</li>
+                    <b>Developer's Note: </b>These nerfs of tier 3 enemies exist to hopefully make late game easier. Right now it feel slike waves 1-7 are pretty balanced but waves 8-11 are too difficult.
+                    
+                    <li>Necromancer character's summoned souls will now disappear after 5 seconds (was infinite)</li>
+                    <b>Developer's Note: </b>This is to both reduce lag and to accomodate for one of the new upgrades.
+                    
+                    <li>Increased time between attacks for Engineer Paragon's ability when used by Spy enemy (4s -> 8s)</li>
+                    <li>Increased speed of Circular Motion boss by 28%</li>
+                    <li>Boss Rush gamemode now has its own boss health scaling (Wave 6-7: 1.2x Wave 8-9: 1.4x, Waves 10-11: 1.6x)</li>
+                    <b>Developer's Note: </b>six sevennnnnnn
+
+
+                </ul>
+            </ul>
+            
             <h1>Update 6.0 - December 6, 2026</h1>
             <ul>
                 
@@ -626,7 +681,7 @@
                 </ul>
             </ul>
 
-                <h1>Update 4.2 - September 11, 2026</h1>
+            <h1>Update 4.2 - September 11, 2026</h1>
             <ul>
                 <li>Added 1 new tier 1 enemy</li>
                 <li>Added 1 new tier 2 boss</li>
@@ -987,6 +1042,7 @@
                             <li>Pheonix SC's profile picture</li>
                             <li>PortalHub's profile picture</li>
                             <li>Skycrab's Minecraft Random Seed Glitchless World Record thumbnail</li>
+                            <li>CubicMetre's Orbital Strike Cannon video thumbnail</li>
                             <li>Battle For Dream Island series</li>
                             
                         </ul>
@@ -1002,7 +1058,7 @@
                         <li><a href="https://www.pinterest.com/pin/649433208806601908/" target="_blank" rel="noopener noreferrer">Background</a></li>
                         <li><a href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJgWQ6kgGp5uZAjLNsDIXSRCL2DtrOx7wwV_9vP75maLnPTJ5j" target="_blank" rel="noopener noreferrer">Vacuum Cleaner</a> (Enemy)</li>
                         <li><a href="https://www.google.com/imgres?q=screensaver%20dvd%20logo&imgurl=https%3A%2F%2Fplay-lh.googleusercontent.com%2Fu4TO2AHHT38_oXzuDg06C1YJW87T0ChR8X3KmdBMQGa7uvE6wUgPluQ7liuvYi9nKFnGNmt5kofCeS1-jSdxMA&imgrefurl=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.stephanwozniak.dvdwallpaper&docid=BD3A_uLV6XPOZM&tbnid=2TLMBtbpZnakqM&vet=12ahUKEwi5xKPfv4aYAxXXETQIHa-7NJUQnPAOegQIPRAA..i&w=512&h=512&hcb=2&ved=2ahUKEwi5xKPfv4aYAxXXETQIHa-7NJUQnPAOegQIPRAA" target="_blank" rel="noopener noreferrer">DVD logo</a> (Bouncing Bullet)</li>
-                        <li><a href="https://preview.redd.it/what-shade-do-you-mean-when-you-say-blue-usually-v0-acowaq1qo9wc1.png?width=626&format=png&auto=webp&s=92bc9c3051ad4ad581b509a4f195db3e6f906731" target="_blank" rel="noopener noreferrer">Blue color (for objects such as Job Application bullets)</a></li>
+                        <li><a href="https://preview.redd.it/what-shade-do-you-mean-when-you-say-blue-usually-v0-acowaq1qo9wc1.png?width=626&format=png&auto=webp&s=92bc9c3051ad4ad581b509a4f195db3e6f906731" target="_blank" rel="noopener noreferrer">Blue color</a> (for objects such as Job Application bullets)</li>
                         <li><a href="data:image/png;base64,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" target="_blank" rel="noopener noreferrer">Troll Face</a> (Enemy)</li>
                         <li><a href="https://static.vecteezy.com/system/resources/previews/060/100/944/non_2x/mcafee-logo-square-rounded-mcafee-logo-mcafee-logo-free-download-free-png.png" target="_blank" rel="noopener noreferrer">McAfee</a> (Boss)</li>
                         <li><a href="https://media.tenor.com/aLCR52_vKIkAAAAM/lol.gif" target="_blank" rel="noopener noreferrer">Laughing Minion</a> (Enemy)</li>
@@ -1029,7 +1085,7 @@
                         <li><a href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT4yrTv3iNuJWqlUJSoxB6vXSldcKCkOJwqaReDLwYzn_nir10lzVGqX3Q&s=10" target="_blank" rel="noopener noreferrer">Twitter</a> (Enemy)</li>
                         <li><a href="https://www.desmos.com/calc_thumbs/production/version/5da5f8dcc0/39bd01f0-17df-11f1-b39e-9f2a4c05b4b6.png" target="_blank" rel="noopener noreferrer">Desmos logo</a> (Calculus enemy's bullets)</li>
                         <li><a href="https://static.thenounproject.com/png/1053750-200.png">Arrow</a> (for Hurricane Background)</li>
-
+                        <li><a href="https://www.webassign.net/question_assets/tamucolphysmechl1/lab_3/images/figure3-1.png">Circular Motion Diagram</a> (Boss)</li>
                     </ul>
                     <h2>Images I could not find the source of:</h2>
                     <ul>

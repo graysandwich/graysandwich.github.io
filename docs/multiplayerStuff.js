@@ -86,6 +86,7 @@ const enemyBulletPaths = [
     "images/questionMark.webp",
     "images/grayCircle.webp",
     "images/volcanoRock.webp",
+    "images/nukeEnemyBomb.webp",
 ];
 let enemyBulletImages = enemyBulletPaths.map(src => {
     let img = new Image();
@@ -152,6 +153,7 @@ const otherImagePaths = {
     blizzard:"images/blizzardBackground.webp",
     tornado:"images/tornado.webp",
     jumpingEnemyCharged:"images/jumpingEnemyCharged.webp",
+    enemyExplosion:"images/enemyExplosion.webp",
 };
 let drawLoopRunning=false;
 let otherImages = Object.fromEntries(
@@ -203,6 +205,7 @@ const bossPaths = [
     "images/farmerBoss.webp",
     "images/weakenBoss.webp",
     "images/shadowBoss.webp",
+    "images/boomerangBoss.webp",
 ];
 let bossImages = bossPaths.map(src => {
     let img = new Image();

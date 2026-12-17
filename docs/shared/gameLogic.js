@@ -23,6 +23,9 @@ class Bullet {
         this.statusEffects.slow = 0;
         this.index = 0;
         this.isFriendly=true;
+        this.pierce=1;
+        player.calculateUpgrades("createBullet", {bullet:this});
+        this.hitEnemies=new Set();
     }
     move(enemies, gameState) {
         this.statusEffects.slow--;
@@ -40,11 +43,12 @@ class Bullet {
                 (enemies[i].x - enemies[i].width / 2) < (this.x + this.width / 2) &&
                 (enemies[i].x + enemies[i].width / 2) > (this.x - this.width / 2) &&
                 (enemies[i].y - enemies[i].height / 2) < (this.y + this.height / 2) &&
-                (enemies[i].y + enemies[i].height / 2) > (this.y - this.height / 2) && enemies[i].ignoreBullets == false
+                (enemies[i].y + enemies[i].height / 2) > (this.y - this.height / 2) && enemies[i].ignoreBullets == false && !this.hitEnemies.has(enemies[i])
             ) {
                 //console.log(enemies[i]+" "+this.damage);
                 enemies[i].takeDamage(this.damage, this, gameState);
-                this.dead = true;
+                this.hitEnemies.add(enemies[i]);
+                if(this.hitEnemies.size>=this.pierce)this.dead = true;
             }
         }
         if (this.x < mapBorders.leftBorder - 20 || this.y < mapBorders.topBorder - 20 || this.x > mapBorders.rightBorder + 20 || this.y >= mapBorders.bottomBorder + 20) {
@@ -469,6 +473,7 @@ class BouncingBullet extends Bullet {
         this.timer = 900;
         this.index = 7;
         this.numHits=0;
+        this.pierce*=10;
         this.hitEnemies = new Set();
     }
     move(enemies, gameState) {
@@ -522,7 +527,7 @@ class BouncingBullet extends Bullet {
         if (this.timer <= 0) {
             this.dead = true;
         }
-        if(this.numHits>=10){
+        if(this.numHits>=this.pierce){
             this.dead=true;
         }
     }
@@ -596,15 +601,17 @@ class SummonedEnemy extends Bullet {
         this.index = 13;
         this.width = size;
         this.height = size;
+        this.timer=300;
     }
     move(enemies, gameState) {
         super.move(enemies, gameState);
+        this.timer--;
         if (enemies.length > 0) {
             let closestEnemy = -1;
             let enemyDist = 999999;
             for (let i = 0; i < enemies.length; i++) {
                 let newDist = Math.hypot(Math.abs(enemies[i].x - this.x), Math.abs(enemies[i].y - this.y));
-                if (newDist < enemyDist && enemies[i].ignoreBullets == false) {
+                if (newDist < enemyDist && enemies[i].ignoreBullets == false && !this.hitEnemies.has(enemies[i])) {
                     enemyDist = newDist;
                     closestEnemy = i;
                 }
@@ -647,6 +654,7 @@ class SummonedEnemy extends Bullet {
             }
 
         }
+        if(this.timer<=0)this.dead=true;
     }
     draw() {
         if (this.dead) return;
@@ -712,16 +720,16 @@ class PlayerBlackHole extends Bullet {
                     //console.log(dx+" "+dy+" "+this.x+" "+this.y+" "+this.speedX+" "+this.speedY);
                     if (distance < (this.width/2 + player.width / 2)) {
                         if (dx > 0 && dy > 0) {
-                            player.AddForce(Math.max(0, 0.25 - dx / 1000), Math.max(0, 0.25 - dy / 1000));
+                            player.AddForce(Math.max(0, 0.5 - dx / 500), Math.max(0, 0.5 - dy / 500));
                         }
                         if (dx < 0 && dy > 0) {
-                            player.AddForce(Math.min(0, -0.25 - dx / 1000), Math.max(0, 0.25 - dy / 1000));
+                            player.AddForce(Math.min(0, -0.5 - dx / 500), Math.max(0, 0.5 - dy / 500));
                         }
                         if (dx > 0 && dy < 0) {
-                            player.AddForce(Math.max(0, 0.25 - dx / 1000), Math.min(0, -0.25 - dy / 1000));
+                            player.AddForce(Math.max(0, 0.5 - dx / 500), Math.min(0, -0.25 - dy / 500));
                         }
                         if (dx < 0 && dy < 0) {
-                            player.AddForce(Math.min(0, -0.25 - dx / 1000), Math.min(0, -0.25 - dy / 1000));
+                            player.AddForce(Math.min(0, -0.5 - dx / 500), Math.min(0, -0.25 - dy / 500));
                         }
                     }
                     if (distance < (this.width/4 + player.width / 2)) {
@@ -835,12 +843,30 @@ class BossBar {
     }
 }
 
-function drawIcon(icon, image) {
+function drawIcon(icon, image, order) {
     ctx.save();
-    ctx.drawImage(image, icon.x - icon.width / 2, icon.y - icon.height / 2, icon.width, icon.height);
+    ctx.drawImage(image, icon.x - icon.width / 2, (40 + 60 * order) - icon.height / 2, icon.width, icon.height);
     ctx.font = "50px Black Ops One";
     ctx.fillStyle = icon.indicator.color;
-    ctx.fillText(icon.indicator.textContent, icon.indicator.x, icon.indicator.y);
+    let text=``;
+    switch (order) {
+        case 0:
+            text = `Q`;
+            break;
+        case 1:
+            text = `E`;
+            break;
+        case 2:
+            text = `R`;
+            break;
+        case 3:
+            text = `F`;
+            break;
+        case 4:
+            text = `T`;
+            break;
+    }
+    ctx.fillText(text, icon.indicator.x, (50 + 60 * order));
     ctx.restore();
 }
 class Ability {
@@ -848,6 +874,7 @@ class Ability {
         this.size = size;
         this.width = size;
         this.height = size;
+        
         this.x = (2000 - 650);
         this.y = (40 + 60 * amountOfAbilities);
         this.cooldown = 0;
@@ -933,11 +960,11 @@ class TimeWarpIcon extends Ability {
     }
     Activate(player) {
         if (this.cooldown <= 0) {
-            player.statusEffects.speed = 200;
+            player.statusEffects.speed = 210;
             if (TimeWarpIcon.version == 0) this.cooldown = 600;
             else{
                 this.cooldown = 1000;
-                player.statusEffects.timeStop=150;
+                player.statusEffects.timeStop=210;
             } 
             super.Activate(this);
         }
@@ -1316,7 +1343,7 @@ class Player {
         this.slowed = false;
         this.frostProjectiles = 0;
         this.frostProjectileCooldown = 60;
-        this.frostProjectileMaxCooldown = 80;
+        this.frostProjectileMaxCooldown = 75;
         this.laserProjectiles = 0;
         this.attackSpeed = 30;
         this.bulletCooldown = 0;
@@ -1467,7 +1494,7 @@ class Player {
     }
     act(enemies, bullets, floatingObjects, gameState) {
         if (this.frostProjectiles > 0 && this.frostProjectileCooldown <= 0) {
-            this.frostProjectileCooldown = this.frostProjectileMaxCooldown;
+            this.frostProjectileCooldown = this.frostProjectileMaxCooldown*this.attackSpeedMultiplier;
             let bullet;
             if (enemies.length > 0) {
                 let closestEnemy = -1;
@@ -1524,7 +1551,7 @@ class Player {
 
         }
         if (this.bouncingProjectiles > 0 && this.bouncingProjectileCooldown <= 0) {
-            this.bouncingProjectileCooldown = this.bouncingProjectileMaxCooldown;
+            this.bouncingProjectileCooldown = this.bouncingProjectileMaxCooldown*this.attackSpeedMultiplier;
             let bullet;
             if (enemies.length > 0) {
                 let closestEnemy = -1;
@@ -1581,7 +1608,7 @@ class Player {
 
         }
         if (this.windProjectiles > 0 && chosenCharacter != 4 && this.windProjectileCooldown < 0) {
-            this.windProjectileCooldown = 60;
+            this.windProjectileCooldown = 60*this.attackSpeedMultiplier;
             let angle = 0;
             for (let i = 0; i < this.windProjectiles; i++) {
                 let temp = new WindBullet(10 * Math.cos(angle), 10 * Math.sin(angle), 1, this);
@@ -2408,7 +2435,7 @@ class BuilderPlayerHealStation extends Player {
         let found=false;
         if(typeof window ==="undefined"){
             for(let id in gameState.players){
-                if(RectCircleColliding(this, gameState.players[id],this.healAuraHeight,this.x, this.y)){
+                if(RectCircleColliding(this, gameState.players[id],this.healAuraHeight/2,this.x, this.y)){
                     gameState.players[id].Heal(1, gameState.floatingObjects);
                     this.healTimer=10;
                     found=true;
@@ -3006,12 +3033,15 @@ function drawEnemy(enemy, image, showHealthBars, rotated) {
         ctx.strokeRect(x - enemy.width / 2, y - enemy.height / 2, enemy.width, enemy.height);
     }
     else {
+        ctx.save();
+        ctx.filter="none";
         if (showHealthBars && enemy.hasHealthBar) {
             ctx.fillStyle = "red";
             ctx.fillRect(x - enemy.width / 2 - enemy.width / 4, y - enemy.height, enemy.width * 1.5, 15)
             ctx.fillStyle = "green";
             ctx.fillRect(x - enemy.width / 2 - enemy.width / 4, y - enemy.height, (enemy.width * 1.5) / enemy.maxHealth * enemy.health, 15)
         }
+        ctx.restore();
     }
     if (enemy.healTimer > 0) {
         ctx.globalCompositeOperation = 'source-over';
@@ -4447,7 +4477,7 @@ class TeleporterEnemy extends Enemy {
     }
     takeDamage(bullet, owner, gameState) {
         super.takeDamage(bullet, owner, gameState);
-        let player = owner.owner;
+        let player = owner.owner ? owner.owner: owner;
         let distanceX = player.x - this.x;
         let distanceY = player.y - this.y;
         let distance = distanceX * distanceX + distanceY * distanceY;
@@ -5104,6 +5134,105 @@ class JumpingEnemy extends Enemy {
         this.timer(enemyBullets,players);
     }
 }
+class NukeEnemy extends Enemy {
+    //Idea: orbital strike cannon 
+    constructor(speed, health) {
+        super(speed, health);
+        this.index = 28;
+        this.value=250;
+   
+        this.shootTimer=600;
+        this.width=100;
+        this.height=100;
+        this.surviveTimer=600;
+        this.doesKnockback=true;
+        this.exploding=false;
+        this.explodeTimer=600;
+        this.explodeStage=1;
+        this.explodeReload=450;
+        if(typeof window !== "undefined" && gamemode==7){
+            this.surviveTimer*=MisprintRandom();
+            this.explodeReload*=MisprintRandom();
+        }
+        //console.log(this.shootTimer);
+    }
+    timer(enemyBullets,players){
+        this.surviveTimer--;
+        if(this.exploding==true){
+            if(this.statusEffects.slow>0){
+                this.explodeTimer-=0.5;
+            }
+            else{
+                this.explodeTimer--;        
+            }
+        }
+        if(this.surviveTimer<=0 && this.exploding==false){
+            this.exploding=true;
+            this.speed=0;
+            this.ignoreKnockback=true;
+            this.explodeTimer=this.explodeReload;
+        }
+        if(this.explodeTimer<=0 && this.explodeStage==1){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload;
+            this.explosionBarrage(enemyBullets, 6, 3)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==2){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload;
+            this.explosionBarrage(enemyBullets, 12, 4.5)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==3){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload/2;
+            this.explosionBarrage(enemyBullets, 24, 6)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==4){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload/2;
+            this.explosionBarrage(enemyBullets, 6, 3)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==5){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload/3;
+            this.explosionBarrage(enemyBullets, 12, 4.5)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==6){
+            this.explodeStage++;
+            this.explosionBarrage(enemyBullets, 24, 6)
+            this.explodeTimer=this.explodeReload/3;
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==7){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload/4;
+            this.explosionBarrage(enemyBullets, 6, 3)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==8){
+            this.explodeStage++;
+            this.explodeTimer=this.explodeReload/5;
+            this.explosionBarrage(enemyBullets, 12, 4.5)
+        }
+        else if(this.explodeTimer<=0 && this.explodeStage==9){
+            this.explosionBarrage(enemyBullets, 24, 6)
+            this.dead=true;    
+        }
+    }
+    explosionBarrage(enemyBullets, amount, speed){
+
+        let angle=0;
+        for(let i=0;i<amount;i++){
+            let vx=speed*Math.cos(angle);
+            let vy=speed*Math.sin(angle);
+            angle+=Math.PI*2/amount;
+            let temp = new EnemyBomb(this.x, this.y, vx, vy, 90);
+            temp.index=34;
+            enemyBullets.push(temp);
+        }
+    }
+    special(enemyBullets, players, enemies, bullets, floatingObjects) {
+        this.timer(enemyBullets,players);
+    }
+}
 
 function drawMachineGunEnemy(enemy, image, angle, showHealthBars) {
     if (enemy.dead) return;
@@ -5191,9 +5320,9 @@ class Boss extends Enemy{
             this.health=health*((RPGScaling()-1)/2+1);
         }
         if(typeof window !== "undefined" && gamemode==9){
-            this.health=health*0.75;
+            this.health=health*0.5;
         }
-        if(typeof window !== "undefined"){
+        if(gamemode!=5){
             switch(gameState.currentWave){
                 case 5:
                     this.health*=1.4;
@@ -5211,6 +5340,29 @@ class Boss extends Enemy{
                     this.health*=1.8;
                     break;
             }
+        }
+        else{
+            switch(gameState.currentWave){
+                case 6:
+                    this.health*=1.2;
+                    break;
+                case 7:
+                    this.health*=1.2;
+                    break;
+                case 8:
+                    this.health*=1.4;
+                    break;
+                case 9:
+                    this.health*=1.4;
+                    break;
+                case 10:
+                    this.health*=1.6;
+                    break;
+                case 11:
+                    this.health*=1.6;
+                    break;
+            }
+
         }
         this.health = Math.ceil(this.health * Math.max(1,bossMultiplier));
         if (typeof window === "undefined") {
@@ -6951,7 +7103,6 @@ class FarmerBoss extends Boss {
         this.value = 0;
         this.index = 9;
         bossesLeft++;
-        //console.log(this.image.style.transform+" transofrmer");
 
 
 
@@ -7100,7 +7251,6 @@ class WeakenBoss extends Boss {
         this.isBoss = true;
         this.index = 10;
         this.dashTimer=0;
-        //console.log(this.image.style.transform+" transofrmer");
         this.bossMultiplier = bossMultiplier;
         this.projectileCount=16*bossMultiplier;
         //console.log(this.shootTimer);
@@ -7202,7 +7352,6 @@ class ShadowBoss extends Boss {
         this.value = 750;
         this.index = 11;
         this.dashTimer=0;
-        //console.log(this.image.style.transform+" transofrmer");
         this.bossMultiplier = bossMultiplier;
         this.projectileCount=16*bossMultiplier;
         //console.log(this.shootTimer);
@@ -7330,6 +7479,98 @@ class ShadowBoss extends Boss {
 
     }
 }
+class BoomerangBoss extends Boss {
+    /*
+    Idea: texture is the missing image texture, shoots boomerang projectiles and projectiles that bounce off walls (edit: nvm this is cooler)
+    */
+    constructor(speed, health, bossBars, bossMultiplier) {
+        super(speed, health, bossBars, bossMultiplier, "Circular Motion");
+
+        this.shootTimer = 240;
+        this.reloadSpeed = 240;
+        this.reloadSpeed -= this.reloadSpeed * (bossMultiplier - 1) * 0.4;
+        this.value = 500;
+        this.index = 12;
+        this.bossMultiplier = bossMultiplier;
+        this.projectileCount=Math.round(8*(1+bossMultiplier)/2);
+        this.storedSpeed=this.speed;
+        this.stage=0;
+        this.order=0;
+        this.stillTimer=0;
+        if(typeof window !== "undefined" && gamemode==7){
+            this.reloadSpeed*=MisprintRandom();
+            this.reloadSpeed=Math.max(150, this.reloadSpeed);
+            this.projectileCount*=MisprintRandom();
+        }
+
+    }
+    timer(enemyBullets, players, enemies) {
+        if (this.statusEffects.slow > 0) {
+            this.shootTimer -= 0.5;
+        }
+        else {
+            this.shootTimer--;
+        }
+        this.stillTimer--;
+        if(this.shootTimer<=0){
+            this.shootTimer=this.reloadSpeed;
+            
+            if (players.length == 0) return;
+            let player = FindClosestPlayer(this.x, this.y, players);
+            let distanceX = player.x - this.x;
+            let distanceY = player.y - this.y;
+            let distance = distanceX * distanceX + distanceY * distanceY;
+            if(distance>0){
+                let angle=0;
+                if(this.order==0){
+                    for(let i=0;i<this.projectileCount;i++){
+                        enemyBullets.push(new BoomerangBullet(10, 2, this.x, this.y, angle, 0.06, 100))
+                        angle+=Math.PI*2/this.projectileCount;
+                    }
+                    this.order++;
+                }
+                else if(this.order==1){
+                    for(let i=0;i<this.projectileCount;i++){
+                        enemyBullets.push(new BoomerangBullet(10, 2, this.x, this.y, angle, 0.04, 160))
+                        angle+=Math.PI*2/this.projectileCount;
+                    }
+                    this.order++;
+                }
+                else if(this.order==2){
+                    for(let i=0;i<this.projectileCount*2;i++){
+                        enemyBullets.push(new BoomerangBullet(10, 2, this.x, this.y, angle, 0.03, 210))
+                        angle+=Math.PI/this.projectileCount;
+                    }
+                    this.order++;
+                }
+                this.stillTimer=this.stage*50+100+20;
+                if(this.stage==0 && this.order==1 || this.stage==1 && this.order==2 || this.stage==2 && this.order==3){
+                    this.stage++;
+                    this.stage%=3;
+                    this.order=0;
+                }
+                else{
+                    this.shootTimer=this.reloadSpeed/4;
+                }
+            }
+            
+            
+                
+        }
+        if(this.stillTimer>0){
+            if(this.speed!=0)this.storedSpeed=this.speed;
+            this.speed=0;
+        }
+        else{
+            this.speed=this.storedSpeed;
+        }
+    }
+    special(a, b, c) {
+        //console.log(this.frostAura.style.left);
+        this.timer(a, b, c);
+
+    }
+}
 
 function drawSnakeBoss(enemy, image) {
     ctx.strokeStyle = "blue";
@@ -7413,26 +7654,32 @@ class EnemyBullet {
         }
         for (let id = 0; id < players.length; id++) {
             let player = players[id];
-            if(this.hitboxType=="square"){
-                const dx = (this.x + 5) - (player.x + 5);
-                const dy = (this.y + 5) - (player.y + 5);
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance < (player.width / 2 - 10) + this.width / 2 && player.ignoreBullets==false) {
-                    player.takeDamage(this.damage, this, gameState);
-                    this.dead = true;
-                    if(player.isPlayer || player.canSiphon==true)this.hitPlayer = true;
-                }
+            if(this.isColliding(player)) {
+                player.takeDamage(this.damage, this, gameState);
+                this.dead = true;
+                if(player.isPlayer || player.canSiphon==true)this.hitPlayer = true;
             }
-            else{
-                if(RectCircleColliding(this, player, this.width/2-5, this.x, this.y)){
-                    player.takeDamage(this.damage, this, gameState);
-                    this.dead = true;
-                    if(player.isPlayer || player.canSiphon==true)this.hitPlayer = true;
-                }
-            }
+            
         }
         if (this.x < mapBorders.leftBorder - this.despawnDist || this.y < mapBorders.topBorder - this.despawnDist || this.x > mapBorders.rightBorder + this.despawnDist || this.y >= mapBorders.bottomBorder + this.despawnDist) {
             this.dead = true;
+        }
+    }
+    isColliding(player){
+        if(this.hitboxType==="square"){
+            if(
+                (player.x - player.width / 2) < (this.x + this.width / 2-5) &&
+                (player.x + player.width / 2) > (this.x - (this.width / 2-5)) &&
+                (player.y - player.height / 2) < (this.y + this.height / 2-5) &&
+                (player.y + player.height / 2) > (this.y - (this.height / 2-5)) && !this.dead && !player.ignoreBullets
+            ) {
+                return true;
+            }
+        }
+        else{
+            if(RectCircleColliding(this, player, this.width/2-5, this.x, this.y)){
+                return true;
+            }
         }
     }
     draw() {
@@ -8169,6 +8416,49 @@ class SmallRock extends EnemyBullet {
     }
 
 }
+class BoomerangBullet extends EnemyBullet {
+    constructor(speed, damage, x, y, angle, turnAngle, timer) {
+        super(0, 0, damage, x, y);
+        this.damage = damage;
+        this.width = 50;
+        this.height = 50;
+        this.index = 32;
+        this.timer=timer;
+        this.angle=angle;
+        this.speed=speed;
+        this.turnAngle=turnAngle;
+        this.hitboxType="circle";
+        //this.previousAngle=Math.atan(distanceY/distanceX);
+    }
+    move(players, gameState){
+        this.timer--;
+        this.statusEffects.slow--;
+        this.angle+=this.turnAngle;
+        this.speedX= this.speed * Math.cos(this.angle);
+        this.speedY= this.speed * Math.sin(this.angle);
+        if (this.slowed || this.statusEffects.slow > 0) {
+            this.x += this.speedX / 3;
+            this.y += this.speedY / 3;
+        }
+        else {
+            this.x += this.speedX;
+            this.y += this.speedY;
+        }
+
+        for (let id = 0; id < players.length; id++) {
+            let player = players[id];
+            if(this.isColliding(player)) {
+                player.takeDamage(this.damage, this, gameState);
+                this.dead = true;
+                if(player.isPlayer || player.canSiphon==true)this.hitPlayer = true;
+            }
+            
+        }
+        if(this.timer<=0)this.dead=true;
+
+    }
+
+}
 
 class SpinningBullet extends EnemyBullet {
     constructor(speedX, speedY, damage, x, y) {
@@ -8863,15 +9153,15 @@ function blacklistEnemies(gameState){
     let tier1 = [1, 2, 3, 4, 5, 6, 7, 8];
     let tier2 = [1, 2, 3, 4, 5, 6, 7, 8]; 
     let tier3 = [1, 2, 3, 4, 5, 6, 7, 8];
-    let tier4 = [1, 2, 3, 4]; 
+    let tier4 = [1, 2, 3, 4, 5]; 
     tier1=shuffle(tier1);
     tier2=shuffle(tier2);
     tier3=shuffle(tier3);
     tier4=shuffle(tier4);
-    gameState.blacklistedEnemies.tier1=tier1.slice(0,4);
-    gameState.blacklistedEnemies.tier2=tier2.slice(0,4);
-    gameState.blacklistedEnemies.tier3=tier3.slice(0,4);
-    gameState.blacklistedEnemies.tier4=tier4.slice(0,2);
+    gameState.allowedEnemies.tier1=tier1.slice(0,4);
+    gameState.allowedEnemies.tier2=tier2.slice(0,4);
+    gameState.allowedEnemies.tier3=tier3.slice(0,4);
+    gameState.allowedEnemies.tier4=tier4.slice(0,2);
 }
 function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, numTier2Boss, gameState) {
 
@@ -8885,8 +9175,8 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
     let tier1 = [1, 2, 3, 4, 5, 6, 7, 8];//
     let tier2 = [1, 2, 3, 4, 5, 6, 7, 8]; // 
     let tier3 = [1, 2, 3, 4, 5, 6, 7, 8]; //
-    let tier4 = [1, 2, 3, 4]; 
-    let tier1Bosses = [1, 2, 3, 4, 5, 6];//
+    let tier4 = [1, 2, 3, 4, 5]; 
+    let tier1Bosses = [1, 2, 3, 4, 5, 6, 7];//
     let tier2Bosses = [1, 2, 3, 4, 5, 6];
     tier1 = shuffle(tier1);
     tier2 = shuffle(tier2);
@@ -8898,7 +9188,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
     if(typeof window !=="undefined" && gamemode==8)tier2Bosses[0]=5;
     DisableAllEnemies();
     for (let i = 0; i < numTier1; i++) {
-        if(gameState.blacklistedEnemies.tier1.includes(tier1[i])){
+        if(!gameState.allowedEnemies.tier1.includes(tier1[i])){
             numTier1++;
             continue;
         }
@@ -8970,7 +9260,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier2; i++) {
-        if(gameState.blacklistedEnemies.tier2.includes(tier2[i])){
+        if(!gameState.allowedEnemies.tier2.includes(tier2[i])){
             numTier2++;
             continue;
         }
@@ -9042,7 +9332,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier3; i++) {
-        if(gameState.blacklistedEnemies.tier3.includes(tier3[i])){
+        if(!gameState.allowedEnemies.tier3.includes(tier3[i])){
             numTier3++;
             continue;
         }
@@ -9114,7 +9404,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
     }
     for (let i = 0; i < numTier4; i++) {
-        if(gameState.blacklistedEnemies.tier4.includes(tier4[i])){
+        if(!gameState.allowedEnemies.tier4.includes(tier4[i])){
             numTier4++;
             continue;
         }
@@ -9151,12 +9441,20 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
                     isPlayerUnlocked.push(false);
                 }
                 break;
+            case 5:
+                NukeEnemy.isActive = true;
+                if (typeof window !== "undefined" && !NukeEnemy.seen) {
+                    NukeEnemy.seen = true;
+                    newEnemyQueue.push("images/nukeEnemy.webp");
+                    isPlayerUnlocked.push(false);
+                }
+                break;
         }
     }
     let spawnedBossCount=0;
-    // boss = new BouncyBoss(5, 120, true, bossBars, bossMultiplier);
+    // boss = new BoomerangBoss(2, 120, bossBars, bossMultiplier);
     // enemies[enemies.length] = boss;
-    // 
+    
     //player.boltCount=100;
     for (let i = 0; i < numTier1Boss; i++) {
         let boss=null;
@@ -9168,56 +9466,26 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
                     case 1:
                         boss=new LaserBoss(1, 120, bossBars, bossMultiplier);
                         enemies.push(boss);
-                        if (typeof window !== "undefined" && !LaserBoss.seen) {
-                            LaserBoss.seen = true;
-                            newEnemyQueue.push("images/laserBoss.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         break;
                     case 2:
                         boss=new IceBoss(1, 150, bossBars, bossMultiplier)
                         enemies.push(boss);
-                        if (typeof window !== "undefined" && !IceBoss.seen) {
-                            IceBoss.seen = true;
-                            newEnemyQueue.push("images/iceBoss.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         break;
                     case 3:
                         boss = new BouncyBoss(5, 120, true, bossBars, bossMultiplier);
                         enemies[enemies.length] = boss;
-                        if (typeof window !== "undefined" && !BouncyBoss.seen) {
-                            BouncyBoss.seen = true;
-                            newEnemyQueue.push("images/bouncyBoss.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         break;
                     case 4:
                         boss = new MageBoss(2.5, 100, bossBars, bossMultiplier);
-                        if (typeof window !== "undefined" && !MageBoss.seen) {
-                            MageBoss.seen = true;
-                            newEnemyQueue.push("images/mageWaterMode.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         enemies[enemies.length] = boss;
                         break;
                     case 5:
                         boss = new BulletHellBoss(3, 100, bossBars, bossMultiplier);
-                        if (typeof window !== "undefined" && !BulletHellBoss.seen) {
-                            BulletHellBoss.seen = true;
-                            newEnemyQueue.push("images/bulletHellBoss.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         enemies[enemies.length] = boss;
                         break;
                     case 6:
                         boss=new WeakenBoss(2.5, 100, bossBars, bossMultiplier);
                         enemies.push(boss);
-                        if (typeof window !== "undefined" && !WeakenBoss.seen) {
-                            WeakenBoss.seen = true;
-                            newEnemyQueue.push("images/weakenBoss.webp");
-                            isPlayerUnlocked.push(false);
-                        }
                         break;
                 }
                 gameState.seenTier1Bosses.push(tier1Bosses[j]);
@@ -9283,10 +9551,19 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
                     isPlayerUnlocked.push(false);
                 }
                 break;
+            case 7:
+                boss=new BoomerangBoss(2.5, 100, bossBars, bossMultiplier)
+                enemies.push(boss);
+                if (typeof window !== "undefined" && !BoomerangBoss.seen) {
+                    BoomerangBoss.seen = true;
+                    newEnemyQueue.push("images/boomerangBoss.webp");
+                    isPlayerUnlocked.push(false);
+                }
+                break;
         }
         spawnedBossCount++;
         gameState.seenTier1Bosses.push(tier1Bosses[i]);
-        if(gameState.seenTier1Bosses.length==numTier1Boss.length){
+        if(gameState.seenTier1Bosses.length==tier1Bosses.length){
             gameState.seenTier1Bosses=[];
         }
         
@@ -9420,7 +9697,7 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
         }
         gameState.seenTier2Bosses.push(tier2Bosses[i]);
         spawnedBossCount2++;
-        if(gameState.seenTier2Bosses.length==numTier2Boss.length){
+        if(gameState.seenTier2Bosses.length==tier2Bosses.length){
             gameState.seenTier2Bosses=[];
         }
         if(typeof window !== "undefined" && gamemode==7){
@@ -9429,8 +9706,9 @@ function RandomizeEnemies(numTier1, numTier2, numTier3, numTier4, numTier1Boss, 
             boss.speed*=MisprintRandom();
         }
     }
-    //JumpingEnemy.isActive=true;
-    // enemies.push(new GambleBoss(1.5,175,bossBars,bossMultiplier))
+    //TeleporterEnemy.isActive=true;
+    //NukeEnemy.isActive=true;
+    //enemies.push(new GambleBoss(1.5,175,bossBars,bossMultiplier))
     //SelfDestructEnemy.isActive=true;
 
 }
@@ -9516,7 +9794,7 @@ function InitializeStats() {
     WindupEnemy.baseTimer = 900;
     WindupEnemy.randomTimer = 800;
     WindupEnemy.index = 13;
-    WindupEnemy.health = 20;
+    WindupEnemy.health = 18;
     WindupEnemy.speed = 2;
 
     SpawnerEnemy.baseTimer = 900;
@@ -9534,25 +9812,25 @@ function InitializeStats() {
     SelfDestructEnemy.baseTimer = 800;
     SelfDestructEnemy.randomTimer = 750;
     SelfDestructEnemy.index = 15;
-    SelfDestructEnemy.health = 20;
+    SelfDestructEnemy.health = 16;
     SelfDestructEnemy.speed = 2;
 
     MachineGunEnemy.baseTimer = 900;
     MachineGunEnemy.randomTimer = 800;
     MachineGunEnemy.index = 16;
-    MachineGunEnemy.health = 15;
+    MachineGunEnemy.health = 14;
     MachineGunEnemy.speed = 3;
 
     SmokeBombEnemy.baseTimer = 1000;
     SmokeBombEnemy.randomTimer = 900;
     SmokeBombEnemy.index = 17;
-    SmokeBombEnemy.health = 27;
+    SmokeBombEnemy.health = 25;
     SmokeBombEnemy.speed = 3;
 
     SplitterEnemy.baseTimer = 900;
     SplitterEnemy.randomTimer = 800;
     SplitterEnemy.index = 18;
-    SplitterEnemy.health = 15;
+    SplitterEnemy.health = 14;
     SplitterEnemy.speed = 1.5;
 
     TeleporterEnemy.baseTimer = 800;
@@ -9588,7 +9866,7 @@ function InitializeStats() {
     AlchemistEnemy.baseTimer = 1300;
     AlchemistEnemy.randomTimer = 1000;
     AlchemistEnemy.index = 24;
-    AlchemistEnemy.health = 35;
+    AlchemistEnemy.health = 27;
     AlchemistEnemy.speed = 1.5;
     
     CalculusEnemy.baseTimer = 1250;
@@ -9606,8 +9884,14 @@ function InitializeStats() {
     JumpingEnemy.baseTimer = 1200;
     JumpingEnemy.randomTimer = 1300;
     JumpingEnemy.index = 27;
-    JumpingEnemy.health = 30;
+    JumpingEnemy.health = 33;
     JumpingEnemy.speed = 2.5;
+
+    NukeEnemy.baseTimer = 1350;
+    NukeEnemy.randomTimer = 1350;
+    NukeEnemy.index = 28;
+    NukeEnemy.health = 40;
+    NukeEnemy.speed = 3.5;
 
     LaserBoss.health=120;
     LaserBoss.speed=1;
@@ -9644,6 +9928,9 @@ function InitializeStats() {
 
     ShadowBoss.health=175;
     ShadowBoss.speed=1.5;
+    
+    BoomerangBoss.health=100;
+    BoomerangBoss.speed=4.5;
     if(typeof window !=="undefined" && gamemode==7){
         for(let i=0;i<ENEMYTYPES.length;i++){
             ENEMYTYPES[i].health*=MisprintRandom();
@@ -10056,6 +10343,14 @@ function ChangePage(id, reset, player) {
             images[48].src = "images/jumpingEnemy.webp";
             images[48].style.pointerEvents = "auto";
         }
+        if (BoomerangBoss.seen) {
+            images[49].src = "images/boomerangBoss.webp";
+            images[49].style.pointerEvents = "auto";
+        }
+        if (NukeEnemy.seen) {
+            images[50].src = "images/nukeEnemy.webp";
+            images[50].style.pointerEvents = "auto";
+        }
     }
     else if (id == "gamePage") {
         if (choice1) {
@@ -10127,11 +10422,7 @@ function ChangePage(id, reset, player) {
                 randomNum = Math.floor(Math.random() * NUMUPGRADES);
             }
             let value=UPGRADES[randomNum].defaultValue;
-            
-            if(typeof window !== "undefined" && gamemode==7 && !(randomNum<=54 && randomNum>=39)){
-                value*=MisprintRandom();
-                value=Math.round(value*100)/100;
-            }
+            value=checkMisprint(value, 1, randomNum)
 
             // choice1.style.backgroundColor='#00CCFF';
             createUpgradeButton(choice1, "25%", "25%", "upgrade1", UPGRADES[randomNum].text(value), '#00CCFF', "cyan")
@@ -10145,6 +10436,7 @@ function ChangePage(id, reset, player) {
                 }
                 let value=TIER2UPGRADES[randomNum].defaultValue;
                 
+                value=checkMisprint(value, 2, randomNum)
                 createUpgradeButton(choice1, "25%", "25%", "upgrade1", TIER2UPGRADES[randomNum].text(value), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum].image){
                     choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
@@ -10167,6 +10459,7 @@ function ChangePage(id, reset, player) {
             }
             let value2=UPGRADES[randomNum2].defaultValue;
             
+            value2=checkMisprint(value2, 1, randomNum2)
             createUpgradeButton(choice2, "50%", "25%", "upgrade2", UPGRADES[randomNum2].text(value2), '#00CCFF', "cyan")
             if(UPGRADES[randomNum2].image){
                 choice2.innerHTML+=`<image src="${UPGRADES[randomNum2].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
@@ -10178,6 +10471,7 @@ function ChangePage(id, reset, player) {
                 }
                 let value2=TIER2UPGRADES[randomNum2].defaultValue;
 
+                value2=checkMisprint(value2, 2, randomNum2)
                 createUpgradeButton(choice2, "50%", "25%", "upgrade2", TIER2UPGRADES[randomNum2].text(value2), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum2].image){
                     choice2.innerHTML+=`<image src="${TIER2UPGRADES[randomNum2].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
@@ -10200,10 +10494,7 @@ function ChangePage(id, reset, player) {
             }
             let value3=UPGRADES[randomNum3].defaultValue;
             
-            if(typeof window !== "undefined" && gamemode==7 && !(randomNum3<=54 && randomNum3>=39)){
-                value3*=MisprintRandom();
-                value3=Math.round(value3*100)/100;
-            }
+            value3=checkMisprint(value3, 1, randomNum3)
             
             createUpgradeButton(choice3, "75%", "25%", "upgrade3", UPGRADES[randomNum3].text(value3), '#00CCFF', "cyan")
             if(UPGRADES[randomNum3].image){
@@ -10216,6 +10507,7 @@ function ChangePage(id, reset, player) {
                 }
                 let value3=TIER2UPGRADES[randomNum3].defaultValue;
                 
+                value3=checkMisprint(value3, 2, randomNum3)
                 createUpgradeButton(choice3, "75%", "25%", "upgrade3", TIER2UPGRADES[randomNum3].text(value3), "#E4D00A", "yellow")
                 if(TIER2UPGRADES[randomNum3].image){
                     choice3.innerHTML+=`<image src="${TIER2UPGRADES[randomNum3].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
@@ -10248,10 +10540,7 @@ function ChangePage(id, reset, player) {
             let value=TIER2UPGRADES[randomNum].defaultValue;
     
             
-            if(typeof window !== "undefined" && gamemode==7 && !(randomNum<=16 && randomNum>=10)){
-                value*=MisprintRandom();
-                value=Math.round(value*100)/100;
-            }
+            value=checkMisprint(value, 2, randomNum)
             createUpgradeButton(choice1, "35%", "25%", "upgrade1", TIER2UPGRADES[randomNum].text(value), "#E4D00A", "yellow");
             if(TIER2UPGRADES[randomNum].image){
                 choice1.innerHTML+=`<image src="${TIER2UPGRADES[randomNum].image}" style="position:absolute;left:50%;transform:translateX(-50%);top:60%;width:10vmin;height:10vmin;z-index:3; font-size:150%;font-family:'black ops one'"></image>`;
@@ -10267,10 +10556,7 @@ function ChangePage(id, reset, player) {
             }
             let value2=TIER2UPGRADES[randomNum2].defaultValue;
             
-            if(typeof window !== "undefined" && gamemode==7 && !(randomNum2<=16 && randomNum2>=10)){
-                value2*=MisprintRandom();
-                value2=Math.round(value2*100)/100;
-            }
+            value2=checkMisprint(value2, 2, randomNum2)
 
             createUpgradeButton(choice2, "65%", "25%", "upgrade2", TIER2UPGRADES[randomNum2].text(value2), "#E4D00A", "yellow");
             if(TIER2UPGRADES[randomNum2].image){
@@ -10496,9 +10782,9 @@ function ChangeWave(gameState) {
     return [isBossWave, bossesLeft, gameState.currentWave, SCALE];
     //originalScale=SCALE;
 }
-const ENEMYTYPES = [BasicEnemy, ShooterEnemy, AimingEnemy, HomingEnemy, TrapperEnemy, ZombieEnemy, ShieldEnemy, ChargingEnemy, GhostEnemy, PoisonEnemy, BlackHoleEnemy, MimicEnemy, BuilderEnemy, WindupEnemy, SpawnerEnemy, SelfDestructEnemy, MachineGunEnemy, SmokeBombEnemy, SplitterEnemy, TeleporterEnemy, IceEnemy, DistractionEnemy, BlindnessEnemy, ForcefieldEnemy, AlchemistEnemy, CalculusEnemy, PortalEnemy, JumpingEnemy];
+const ENEMYTYPES = [BasicEnemy, ShooterEnemy, AimingEnemy, HomingEnemy, TrapperEnemy, ZombieEnemy, ShieldEnemy, ChargingEnemy, GhostEnemy, PoisonEnemy, BlackHoleEnemy, MimicEnemy, BuilderEnemy, WindupEnemy, SpawnerEnemy, SelfDestructEnemy, MachineGunEnemy, SmokeBombEnemy, SplitterEnemy, TeleporterEnemy, IceEnemy, DistractionEnemy, BlindnessEnemy, ForcefieldEnemy, AlchemistEnemy, CalculusEnemy, PortalEnemy, JumpingEnemy, NukeEnemy];
 
-const BOSSENEMYTYPES = [LaserBoss, IceBoss, BouncyBoss, MageBoss, BulletHellBoss, GambleBoss, SnakeBoss, HealerBoss, EngineerBoss, FarmerBoss, WeakenBoss, ShadowBoss];
+const BOSSENEMYTYPES = [LaserBoss, IceBoss, BouncyBoss, MageBoss, BulletHellBoss, GambleBoss, SnakeBoss, HealerBoss, EngineerBoss, FarmerBoss, WeakenBoss, ShadowBoss, BoomerangBoss];
 // Rest of enemy types:
 
 class FloatingObject {

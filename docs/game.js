@@ -135,16 +135,16 @@ function Draw() {
             barSlot++;
 
             ctx.fillStyle = "red";
-            ctx.fillRect(500, barY, 600, 30);
+            ctx.fillRect(canvas.width/2-300, barY, 600, 30);
             ctx.fillStyle = "green";
-            ctx.fillRect(500, barY, state.currentLength, 30);
+            ctx.fillRect(canvas.width/2-300, barY, state.currentLength, 30);
 
             ctx.save();
             ctx.font = "40px Black Ops One";
             ctx.fillStyle = "red";
             ctx.textAlign = 'center';
             let title = enemies[i].title || (enemies[i].bossBar && enemies[i].bossBar.title) || "";
-            ctx.fillText(title, 800, barY - 10);
+            ctx.fillText(title, canvas.width/2, barY - 10);
             ctx.restore();
         }
     }
@@ -330,7 +330,12 @@ function Actions() {
         if(gameState.players[i].health<=0){
             gameState.players.splice(i,1);
         }
-        else gameState.players[i].act(gameState.enemies,gameState.bullets,0,gameState);
+        else {
+            gameState.players[i].act(gameState.enemies,gameState.bullets,0,gameState);
+            if(gameState.players[i].isFriendly!=true){
+                gameState.players[i].redTimer--;
+            }
+        }
     }
     SpawnEnemies();
     let bullets = gameState.bullets;
@@ -392,7 +397,7 @@ function Actions() {
                 let info={enemy:enemies[i], xp:enemies[i].value};
                 player.calculateUpgrades("enemyKilled", info);
                 player.GainXP(info.xp);
-                if (chosenCharacter == 5 && !enemies[i].isBoss) {
+                if (chosenCharacter == 5 && !enemies[i].isBoss && enemies[i].index<1000) {
                     enemies[i].killCredit.summonQueue.push([enemies[i].speed, enemies[i].maxHealth * 0.5, enemies[i].width, enemies[i].index])
                 }
             }
@@ -446,7 +451,7 @@ function Actions() {
         collectables[i].act([player], gameState.floatingObjects);
         if (collectables[i].dead) {
             if (collectables[i].index == 0) {
-                player.currentExp += player.xpMultiplier*collectables[i].value* (1 + player.level * player.level / 5 * 0.15);
+                player.GainXP(collectables[i].value* (1 + player.level * player.level / 5 * 0.15));
             }
             collectables.splice(i, 1);
         }
@@ -567,7 +572,7 @@ function drawBullets(bullets){
     for (let i = 0; i < bullets.length; i++) {
         if(typeof window !=="undefined" && bullets[i].isFriendly!=true){
             let object=bullets[i];
-            if(bullets[i].index==6 || bullets[i].index==3){
+            if(bullets[i].index==6 || bullets[i].index==3 || bullets[i].hitboxType==="circle"){
                 ctx.strokeStyle = "green";
                 ctx.lineWidth = 10;
                 ctx.beginPath();
@@ -615,8 +620,7 @@ function drawBullets(bullets){
                 case 20:
                     ctx.save();
                     if (bullets[i].explodeTimer > 0) {
-                        ctx.filter = "hue-rotate(90deg)";
-                        drawBullet(bullets[i], otherImages.playerBombExploded);
+                        drawBullet(bullets[i], otherImages.enemyExplosion);
                     }
                     else {
                         drawBullet(bullets[i], enemyBulletImages[bullets[i].index]);
@@ -626,8 +630,7 @@ function drawBullets(bullets){
                 case 30:
                     
                     ctx.save();
-                    ctx.filter = 'hue-rotate(90deg)';
-                    ctx.drawImage(otherImages.playerBombExploded, bullets[i].x - bullets[i].width / 2, bullets[i].y - bullets[i].height / 2, bullets[i].width, bullets[i].height);
+                    ctx.drawImage(otherImages.enemyExplosion, bullets[i].x - bullets[i].width / 2, bullets[i].y - bullets[i].height / 2, bullets[i].width, bullets[i].height);
                     ctx.restore();
                     break;
                 default:
@@ -703,20 +706,12 @@ function drawEnemies(enemies){
     for (let i = enemies.length - 1; i >= 0; i--) {
         if (enemies[i].isBoss) {
             switch (enemies[i].index) {
-                case 0:
-                    drawOutline(enemies[i]);
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
                 case 1:
                     ctx.save();
                     drawOutline(enemies[i]);
                     ctx.globalAlpha = 0.4;
                     ctx.drawImage(otherImages.frostAura, enemies[i].x - enemies[i].frostAuraWidth / 2, enemies[i].y - enemies[i].frostAuraHeight / 2, enemies[i].frostAuraWidth, enemies[i].frostAuraHeight);
                     ctx.restore();
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
-                case 2:
-                    drawOutline(enemies[i]);
                     drawEnemy(enemies[i], bossImages[enemies[i].index]);
                     break;
                 case 3:
@@ -790,25 +785,14 @@ function drawEnemies(enemies){
                         drawEnemy(enemies[i], bossImages[enemies[i].index]);
                     }
                     break;
-                case 8:
-                    drawOutline(enemies[i]);
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
-                case 9:
-                    drawOutline(enemies[i]);
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
-                case 10:
-                    drawOutline(enemies[i]);
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
-                case 11:
-                    drawOutline(enemies[i]);
-                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
-                    break;
+                
                 case 1000:
                     drawOutline(enemies[i]);
                     drawEnemy(enemies[i], otherImages.farmerBossCow);
+                    break;
+                default:
+                    drawOutline(enemies[i]);
+                    drawEnemy(enemies[i], bossImages[enemies[i].index]);
                     break;
             }
             continue;
@@ -854,8 +838,7 @@ function drawEnemies(enemies){
             case 15:
                 if (enemies[i].exploding) {
                     ctx.save();
-                    ctx.filter = 'hue-rotate(90deg)';
-                    ctx.drawImage(otherImages.playerBombExploded, enemyies[i].x - enemies[i].width / 2, enemies[i].y - enemies[i].height / 2, enemies[i].width, enemies[i].height);
+                    ctx.drawImage(otherImages.enemyExplosion, enemyies[i].x - enemies[i].width / 2, enemies[i].y - enemies[i].height / 2, enemies[i].width, enemies[i].height);
                     ctx.restore();
                 }
                 else drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
@@ -880,6 +863,15 @@ function drawEnemies(enemies){
                 else{
                     drawEnemy(enemies[i], otherImages.jumpingEnemyCharged, showHealthBars);
                 }
+                ctx.restore();
+                break;
+            case 28:
+                ctx.save();
+                drawOutline(enemies[i]);
+                if(enemies[i].exploding){
+                    ctx.filter = `brightness(${enemies[i].surviveTimer*-0.2+100}%)`;
+                }
+                drawEnemy(enemies[i],enemyImages[enemies[i].index], showHealthBars)
                 ctx.restore();
                 break;
             
@@ -1048,8 +1040,7 @@ function drawEnemyBullets(enemyBullets){
             case 20:
                 ctx.save();
                 if (enemyBullets[i].explodeTimer > 0) {
-                    ctx.filter = "hue-rotate(90deg)";
-                    drawBullet(enemyBullets[i], otherImages.playerBombExploded);
+                    drawBullet(enemyBullets[i], otherImages.enemyExplosion);
                 }
                 else {
                     drawBullet(enemyBullets[i], enemyBulletImages[enemyBullets[i].index]);
@@ -1059,8 +1050,17 @@ function drawEnemyBullets(enemyBullets){
             case 30:
                 
                 ctx.save();
-                ctx.filter = 'hue-rotate(90deg)';
-                ctx.drawImage(otherImages.playerBombExploded, enemyBullets[i].x - enemyBullets[i].width / 2, enemyBullets[i].y - enemyBullets[i].height / 2, enemyBullets[i].width, enemyBullets[i].height);
+                ctx.drawImage(otherImages.enemyExplosion, enemyBullets[i].x - enemyBullets[i].width / 2, enemyBullets[i].y - enemyBullets[i].height / 2, enemyBullets[i].width, enemyBullets[i].height);
+                ctx.restore();
+                break;
+            case 34:
+                ctx.save();
+                if (enemyBullets[i].explodeTimer > 0) {
+                    drawBullet(enemyBullets[i], otherImages.enemyExplosion);
+                }
+                else {
+                    drawBullet(enemyBullets[i], enemyBulletImages[enemyBullets[i].index]);
+                }
                 ctx.restore();
                 break;
             default:
@@ -1076,7 +1076,7 @@ function drawPlayerInfo(player){
         ctx.beginPath();
         ctx.rect(0, 0, canvas.width, canvas.height);
         //ctx.arc(canvas.width/2, canvas.height/2, 80, 0, Math.PI * 2, true);
-        let gradient = ctx.createRadialGradient(canvas.width/2+player.width/2, canvas.height/2+player.height/2, 0, canvas.width/2+player.width/2, canvas.height/2+player.height/2, 240);
+        let gradient = ctx.createRadialGradient(canvas.width/2, canvas.height/2, 0, canvas.width/2, canvas.height/2, 240);
         gradient.addColorStop(0, "rgba(0,0,0,0)");
         gradient.addColorStop(1, "rgba(0,0,0,1)");
         ctx.fillStyle = gradient;
@@ -1101,42 +1101,42 @@ function drawPlayerInfo(player){
             ctx.restore();
         }
     }
-    for (let i = player.abilities.length - 1; i >= 0; i--) {
+    for (let i = 0;i<player.abilities.length; i++) {
         let ability = player.abilities[i];
         switch (ability.index) {
             case 0:
                 if (BombIcon.version == 0) {
-                    drawIcon(ability, abilityIconImages[ability.index]);
+                    drawIcon(ability, abilityIconImages[ability.index], i);
                 }
                 else {
-                    drawIcon(ability, otherImages.nukeIcon);
+                    drawIcon(ability, otherImages.nukeIcon, i);
                 }
                 break;
             case 1:
                 if (TimeWarpIcon.version == 0) {
-                    drawIcon(ability, abilityIconImages[ability.index]);
+                    drawIcon(ability, abilityIconImages[ability.index], i);
                 }
                 else {
-                    drawIcon(ability, otherImages.timeStopIcon);
+                    drawIcon(ability, otherImages.timeStopIcon, i);
                 }
                 break;
             case 2:
-                drawIcon(ability, abilityIconImages[ability.index]);
+                drawIcon(ability, abilityIconImages[ability.index], i);
                 break;
             case 3:
                 if (ability.mode == 1) {
-                    drawIcon(ability, abilityIconImages[ability.index]);
+                    drawIcon(ability, abilityIconImages[ability.index], i);
                 }
                 else if (ability.mode == 2) {
-                    drawIcon(ability, otherImages.mageIceMode);
+                    drawIcon(ability, otherImages.mageIceMode, i);
                 }
                 else {
-                    drawIcon(ability, otherImages.mageWindMode);
+                    drawIcon(ability, otherImages.mageWindMode, i);
                 }
                 break;
             case 4:
                 ctx.save();
-                drawIcon(ability, abilityIconImages[ability.index]);
+                drawIcon(ability, abilityIconImages[ability.index], i);
                 ctx.font = "50px Black Ops One";
                 ctx.fillStyle = "black";
                 ctx.textAlign="right";
@@ -1144,7 +1144,7 @@ function drawPlayerInfo(player){
                 ctx.restore();
                 break;
             default:
-                drawIcon(ability, abilityIconImages[ability.index]);
+                drawIcon(ability, abilityIconImages[ability.index], i);
                 break;
         }
 
@@ -1230,10 +1230,10 @@ function drawPlayers(players){
             switch(player.index){
                 case 1:
                     if (player.inputs.right) {
-                        drawPlayer(player, otherImages.tankPlayerMirrored);
+                        if(player.health>0)drawPlayer(player, otherImages.tankPlayerMirrored);
                     }
                     else {
-                        drawPlayer(player, playerImages[player.index]);
+                        if(player.health>0)drawPlayer(player, playerImages[player.index]);
                     }
                     break;
                 case 9:
@@ -1421,6 +1421,29 @@ async function EndGame(win) {
         if(gamemode>1 && gamemode<100 && gamemodeBeaten[gamemode]==0){
             gamemodeBeaten[gamemode]=1;
             gamemodeBeatenCount++;
+        }
+        switch(difficulty){
+            case 1:
+                difficultyBeaten["Easy"]=true;
+                list = document.querySelectorAll('[id$="normalDifficultyButton"]');
+                for(let j in list){
+                    list[j].disabled=false;
+                }
+                break;
+            case 2:
+                difficultyBeaten["Medium"]=true;
+                list = document.querySelectorAll('[id$="hardDifficultyButton"]');
+                for(let j in list){
+                    list[j].disabled=false;
+                }
+                break;
+            case 3:
+                difficultyBeaten["Hard"]=true;
+                list = document.querySelectorAll('[id$="extremeDemonDifficultyButton"]');
+                for(let j in list){
+                    list[j].disabled=false;
+                }
+                break;
         }
     }
     else {

@@ -252,3 +252,15 @@ function rollTier2UpgradeOdds(){
     }
     return false;
 }
+function checkMisprint(value, tier, number){
+    
+    if(tier==1 && typeof window !== "undefined" && gamemode==7 && UPGRADES[number].upgradeObject!==GiveAbility){
+        value*=MisprintRandom();
+        value=Math.round(value*100)/100;
+    }
+    if(tier==2 && typeof window !== "undefined" && gamemode==7 && TIER2UPGRADES[number].upgradeObject!==GiveBossAbility){
+        value*=MisprintRandom();
+        value=Math.round(value*100)/100;
+    }
+    return value;
+}

@@ -53,7 +53,7 @@ function ShowEnemy(enemy){
             sourceImage.src="images/chargingEnemy.webp";
             sourceText.innerText="Source: Ram Rider from Clash Royale"
             abilityText.innerText="Ability: Occasionally charges at the player.";
-            descriptionText.innerText="Just be glad she doesn't have her evolution unlocked yet.";
+            descriptionText.innerText="Just be glad her evolution doesn't exist yet.";
             break;
         case 9:
             sourceImage.src="images/ghostEnemy.webp";
@@ -233,7 +233,7 @@ function ShowEnemy(enemy){
             sourceImage.src="images/calculusEnemy.webp";
             sourceText.innerText="Source: The calculus equation dy/dx sin(2x) written in Latex"
             abilityText.innerText="Ability: Shoots bullets that move in a sine wave and leave slowing puddles. Splits into 2 and cos(2x) on death"
-            descriptionText.innerText="Chainslop (noun): The use of Calculus problems involving the Chain rule. \"That test had so much chainslop in it!\"";
+            descriptionText.innerText="Chainslop (noun): A Calculus problem that can be solved by only using the Chain rule. \"That test had so much chainslop in it!\"";
             break;
         case 39:
             sourceImage.src="images/portalEnemy.webp";
@@ -248,6 +248,18 @@ function ShowEnemy(enemy){
             sourceText.innerText="Source: Mega Knight from Clash Royale"
             abilityText.innerText="Ability: Predicts the player's future location and jumps to it. Cannot be hit while jumping."
             descriptionText.innerText="Plays percussion in a band named \"Midladder Menace\" alongside Wizard, Elite Barbarians, and Firecracker.";
+            break;
+        case 41:
+            sourceImage.src="images/boomerangBoss.webp";
+            sourceText.innerText="Source: Diagram of Circular Motion in physics"
+            abilityText.innerText="Ability: Shoots rotating bullets. Has three stages, with each stage shooting projectiles that have longer range than the last. Third stage has double the bullets compared to the first and second."
+            descriptionText.innerText="\"If a 3.7kg ball is tied to a 1.41m long rope and the tension on the rope is 100 Newtons, what would the angle with the rope with respect to the vertical axis be?\" - statement dreamed up by the utterly deranged";
+            break;
+        case 42:
+            sourceImage.src="images/nukeEnemy.webp";
+            sourceText.innerText="Source: Thumbnail of Cubicmetre's Orbital Strike Cannon video (with the text edited out because otherwise the text when scaled down would flicker and look really bad)"
+            abilityText.innerText="When left alone, shoots bombs with increasing frequency in a circle around it."
+            descriptionText.innerText="Things it hates: going to conventions, the city of Geneva, and reading long documents.";
             break;
         case 1000:
             sourceImage.src="images/farmerBossCow.webp";
