@@ -486,13 +486,13 @@ function Actions() {
     if (player.currentExp >= player.nextLevel && currentPage=="gamePage" && !upgradingEnemy) {
         player.level++;
         if (player.level < 6) {
-            player.nextLevel *= 1.5;
+            player.nextLevel *= 1.4;
         }
         else if (player.playerLevel < 12) {
-            player.nextLevel *= 1.3;
+            player.nextLevel *= 1.25;
         }
         else {
-            player.nextLevel *= 1.2;
+            player.nextLevel *= 1.15;
         }
         if (player.index == 5) {
             player.rebirth++;
@@ -844,7 +844,7 @@ function drawEnemies(enemies){
                 else drawEnemy(enemies[i], enemyImages[enemies[i].index], showHealthBars);
                 break;
             case 16:
-                drawMachineGunEnemy(enemies[i], enemyImages[enemies[i].index], enemies[i].angle, showHealthBars);
+                drawMachineGunEnemy(enemies[i], enemyImages[enemies[i].index], enemies[i].angle - Math.PI / 4, showHealthBars);
                 break;
             case 17:
                 ctx.lineWidth = 5;
@@ -990,6 +990,11 @@ function drawEnemies(enemies){
                 ctx.save();
                 drawOutline(enemies[i]);
                 drawEnemy(enemies[i], otherImages.calculusEnemyBigClone, showHealthBars);
+                ctx.restore();
+                break;
+            case 1015:
+                ctx.save();
+                drawMachineGunEnemy(enemies[i], otherImages.crowbar, enemies[i].rotationAngle, false);
                 ctx.restore();
                 break;
             default:

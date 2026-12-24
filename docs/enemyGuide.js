@@ -261,6 +261,12 @@ function ShowEnemy(enemy){
             abilityText.innerText="When left alone, shoots bombs with increasing frequency in a circle around it."
             descriptionText.innerText="Things it hates: going to conventions, the city of Geneva, and reading long documents.";
             break;
+        case 43:
+            sourceImage.src="images/crowbarBoss.webp";
+            sourceText.innerText="Source: Diagram of Mean Value Theorem for Integrals"
+            abilityText.innerText="Has a crowbar that blocks bullets. Randomly chooses between spinning, throwing the crowbar, or swinging the crowbar."
+            descriptionText.innerText="Also known as: The Devil";
+            break;
         case 1000:
             sourceImage.src="images/farmerBossCow.webp";
             sourceText.innerText="Source: The profile picture of BenQ in Codeforces"

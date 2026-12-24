@@ -1095,9 +1095,7 @@ class DecreaseAbilityCooldowns extends Upgrade{
     }
     static checkUnlockConditions(tier, index){
         if(super.checkUnlockConditions(tier, index)==false)return false
-        for(let i=0;i<player.inventory.length;i++){
-            if(player.inventory[i] instanceof Ability)return true;
-        }
+        if(player.abilities.length>0)return true;
         return false;
     }
 }
@@ -1140,7 +1138,7 @@ class ScalingMaxHealth extends Upgrade{
         player.health=Math.min(player.health, player.maxHealth);
     }
     calculate(type, otherInfo){
-        if(type==="damageTaken"){
+        if(type==="takeDamage"){
             this.damageTaken+=otherInfo.damage;
             if(this.damageTaken>this.threshold){
                 this.damageTaken-=this.threshold;
@@ -1323,6 +1321,49 @@ class InfinitePierce extends Upgrade{
     static checkUnlockConditions(tier, index){
         if(super.checkUnlockConditions(tier, index)==false)return false
         if(chosenCharacter==8)return false;
+        return true;
+    }
+}
+class AddBossCollisionDamage extends Upgrade{
+    
+    constructor(index, amount, text, tier){
+        super(index, text, tier);
+        this.amount=amount;
+    }
+    remove(){
+    }
+    
+    calculate(type, otherInfo){
+        if(type==="takeDamage"){
+            if(otherInfo.bullet.isBoss==true){
+                otherInfo.bullet.takeDamage(this.amount, player, gameState);
+            }
+        }
+    }
+    static checkUnlockConditions(tier, index){
+        if(super.checkUnlockConditions(tier, index)==false)return false
+        return true;
+    }
+}
+class GainXPOnDamageTaken extends Upgrade{
+    
+    constructor(index, amount, text, tier){
+        super(index, text, tier);
+        this.amount=amount;
+        player.boughtUpgrades[index]+=1;
+    }
+    remove(){
+        player.boughtUpgrades[index]-=1;
+    }
+    
+    calculate(type, otherInfo){
+        if(type==="takeDamageAfter"){
+            player.GainXP(otherInfo.damage*20);
+        }
+    }
+    static checkUnlockConditions(tier, index){
+        if(super.checkUnlockConditions(tier, index)==false)return false;
+        if(gamemode==4 || gamemode==6)return false;
         return true;
     }
 }

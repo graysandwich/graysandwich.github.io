@@ -90,7 +90,7 @@
         <div id="IntroPage">
             <script src="introCheck.js" defer></script>
             <h1 style="text-align: center; font-size: 67px; position: relative; top: 0; left: 0; width: 100%; z-index: 1000; margin: 0; "><u>Crossover</u></h1>
-            <h1 style="text-align: center; font-size: 47px; position: relative; top: 0; left: 0; width: 100%; z-index: 1000; margin: 0; font-family: Black ops one;">A very cool Roguelike Game by graysandwich</h1>
+            <h1 style="text-align: center; font-size: 47px; position: relative; top: 0; left: 0; width: 100%; z-index: 1000; margin: 0; font-family: Black ops one;">A very cool Roguelike Game</h1>
             <h1 style="text-align: center; font-size: 20px; position: relative; top: 0; left: 0; width: 100%; z-index: 1000; margin: 0; font-family: Black ops one;" id="splashText"></h1>
             
             <button onclick="ChangePage('coopPage', false)" style="text-align: center; font-size: 67px; position: absolute; top: 40%; left: 0px; width: 50%; z-index: 1000; margin: 0px;" disabled>Co-op</button>
@@ -329,6 +329,7 @@
             <button onclick="ShowEnemy(40)" style=" font-size:30px; position:absolute; top: 90%; left: 37%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
             <button onclick="ShowEnemy(41)" style=" font-size:30px; position:absolute; top: 150%; left: 23%; width: 225px; height:225px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
             <button onclick="ShowEnemy(42)" style=" font-size:30px; position:absolute; top: 90%; left: 48%; width: 150px; height:150px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
+            <button onclick="ShowEnemy(43)" style=" font-size:30px; position:absolute; top: 220%; left: 23%; width: 225px; height:225px; z-index: 1000;padding:0px" id="chargingEnemyGuideButton"><img src="images/questionMark.webp" style="height:100%;width: 100%;" id="chargingEnemyGuideImage"></img></button>
 
             
 
@@ -345,7 +346,7 @@
             <img src="images/enemy.webp" style="position:relative; height:200px; width: 200px; top:100px;display: block;margin:0 auto" id="enemyShowcaseImage"></img>
             <div style="font-size:30px;position: relative; top:125px;display: block" id="enemySourceText">testing</div>
             <div style="font-size:30px;position: relative; top:150px;display: block" id="enemyAbilityText">testing</div>
-            <div style="font-size:30px;position: relative; top:175px;display: block" id="enemyDescriptionText">testing</div>
+            <div style="font-size:30px;position: relative; top:175px;display: block; color:rgb(94, 94, 94)" id="enemyDescriptionText">testing</div>
             </div>
 
 
@@ -361,6 +362,21 @@
 
             <div class="scrollable-box" style="position: absolute; top: 12%; left: 0px; width: 100%; height: 88%; z-index: 1000; margin: 0px;">
             
+            <h1>Update 6.2 - October 26, 2026</h1>
+            <ul>
+                <li>Added 1 new tier 2 boss</li>
+                <b>Developer's Note:</b> ok this boss is probably my favourite boss. imo top three are this boss, Slither.io, and The Flint
+
+                <li>Added 2 new upgrades</li>
+
+                <li>Balance Changes:</li>
+                <ul>
+                    <li>Decreased the scaling of XP requirement each level (Levels 1-6: 1.5x -> 1.4x, Levels 7-12: 1.3x -> 1.25x, Levels 13+ -> 1.2x -> 1.15x)</li>
+                    <b>Developer's Note:</b> With later upgrades being less valuable, having more upgrades = good. idk this game is somehow still too difficult like idk how to nerf it more
+                    
+                </ul>
+                <b>Developer's Note: </b>help im extremely out of ideas again 
+            </ul>
             <h1>Update 6.1 - December 16, 2026</h1>
             <ul>
                 <li>Added 1 new tier 4 enemy</li>
@@ -399,13 +415,12 @@
                     <li>Decreased health of Arena Closer (15 -> 14)</li>
                     <li>Decreased health of Air Sweeper (27 -> 25)</li>
                     <li>Decreased health of Splitty (15 -> 14)</li>
-                    <b>Developer's Note: </b>These nerfs of tier 3 enemies exist to hopefully make late game easier. Right now it feel slike waves 1-7 are pretty balanced but waves 8-11 are too difficult.
+                    <b>Developer's Note: </b>These nerfs of tier 3 enemies exist to hopefully make late game easier. Right now it feels like waves 1-7 are pretty balanced but waves 8-11 are too difficult.
                     
                     <li>Necromancer character's summoned souls will now disappear after 5 seconds (was infinite)</li>
                     <b>Developer's Note: </b>This is to both reduce lag and to accomodate for one of the new upgrades.
                     
                     <li>Increased time between attacks for Engineer Paragon's ability when used by Spy enemy (4s -> 8s)</li>
-                    <li>Increased speed of Circular Motion boss by 28%</li>
                     <li>Boss Rush gamemode now has its own boss health scaling (Wave 6-7: 1.2x Wave 8-9: 1.4x, Waves 10-11: 1.6x)</li>
                     <b>Developer's Note: </b>six sevennnnnnn
 
@@ -1086,8 +1101,10 @@
                         <li><a href="https://www.desmos.com/calc_thumbs/production/version/5da5f8dcc0/39bd01f0-17df-11f1-b39e-9f2a4c05b4b6.png" target="_blank" rel="noopener noreferrer">Desmos logo</a> (Calculus enemy's bullets)</li>
                         <li><a href="https://static.thenounproject.com/png/1053750-200.png">Arrow</a> (for Hurricane Background)</li>
                         <li><a href="https://www.webassign.net/question_assets/tamucolphysmechl1/lab_3/images/figure3-1.png">Circular Motion Diagram</a> (Boss)</li>
+                        <li><a href="https://calcworkshop.com/wp-content/uploads/mean-value-integrals-visual.png">Mean Value Theorem For Integrals</a> (Boss)</li>
+                    
                     </ul>
-                    <h2>Images I could not find the source of:</h2>
+                    <h2>Images I forgot/could not find the source of:</h2>
                     <ul>
                         <li>Green circle (used for Database's healing radius)</li>
                         <li>Spiral (used for Vacuum Cleaner enemy's black holes)</li>

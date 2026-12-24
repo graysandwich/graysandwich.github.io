@@ -154,6 +154,7 @@ const otherImagePaths = {
     tornado:"images/tornado.webp",
     jumpingEnemyCharged:"images/jumpingEnemyCharged.webp",
     enemyExplosion:"images/enemyExplosion.webp",
+    crowbar:"images/crowbar.webp"
 };
 let drawLoopRunning=false;
 let otherImages = Object.fromEntries(
@@ -206,6 +207,7 @@ const bossPaths = [
     "images/weakenBoss.webp",
     "images/shadowBoss.webp",
     "images/boomerangBoss.webp",
+    "images/crowbarBoss.webp",
 ];
 let bossImages = bossPaths.map(src => {
     let img = new Image();

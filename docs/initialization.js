@@ -66,6 +66,8 @@ let UPGRADES = [
     { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:15, image:"images/selfDestructEnemy.webp"},
     { upgradeObject: GiveAbility, text: v => `Steal Ability:`, defaultValue:24, image:"images/alchemistEnemy.webp"},
     { upgradeObject: IncreasePierce, text:v=> `All Projectiles Get X${v} Pierce`, defaultValue:2},
+    { upgradeObject: AddBossCollisionDamage, text:v=> `Deal ${v} Damage When Colliding With Bosses`, defaultValue:5},
+    { upgradeObject: GainXPOnDamageTaken, text:v=> `Gain XP When Taking Damage`},
 
 ];
 
@@ -105,7 +107,7 @@ let TIER2UPGRADES = [
     { upgradeObject: IncreaseBouncingBulletBossDamage, text:v=> `${v}X Bouncing Bullet Damage Against Bosses`, defaultValue:2},
     { upgradeObject: TemporaryDamageIncrease, text:v=> `X${v} Damage. Disappears After 60 Seconds`, defaultValue:2},
     { upgradeObject: IncreaseDamageIfLessUpgrades, text:v=> `+${v} Basic Bullet Damage if Player Has 5 or Less Upgrades`, defaultValue:2},
-    { upgradeObject: DecreaseAbilityCooldowns, text:v=> `${defaultValue/100}X Ability Cooldown`, defaultValue:50},
+    { upgradeObject: DecreaseAbilityCooldowns, text:v=> `${v/100}X Ability Cooldown`, defaultValue:50},
     { upgradeObject: HealWhenAbilityUsed, text:v=> `Heal ${v} Health When Ability Used`, defaultValue:8},
     { upgradeObject: ScalingMaxHealth, text:v=> `+0 Max Health. Increases By 1 Every ${v} Damage Taken`, defaultValue:15},
     { upgradeObject: MakeFireProjectilesPermanent, text:v=> `Fire Has Full Map Range`},
@@ -923,7 +925,8 @@ window.addEventListener("beforeunload", (e) => {
     localStorage.setItem("HealerBossFound", HealerBoss.seen);
     localStorage.setItem("EngineerBossFound", EngineerBoss.seen);
     localStorage.setItem("FarmerBossFound", FarmerBoss.seen);
-    localStorage.setItem("ShadowBossFound", FarmerBoss.seen);
+    localStorage.setItem("ShadowBossFound", ShadowBoss.seen);
+    localStorage.setItem("CrowbarBossFound", CrowbarBoss.seen);
 
     localStorage.setItem("TankPlayerUnlocked", TankPlayer.unlocked);
     localStorage.setItem("HealerPlayerUnlocked", HealerPlayer.unlocked);
@@ -1002,6 +1005,7 @@ document.addEventListener('DOMContentLoaded', () => {
     EngineerBoss.seen = JSON.parse(localStorage.getItem("EngineerBossFound"));
     FarmerBoss.seen = JSON.parse(localStorage.getItem("FarmerBossFound"));
     ShadowBoss.seen = JSON.parse(localStorage.getItem("ShadowBossFound"));
+    CrowbarBoss.seen = JSON.parse(localStorage.getItem("CrowbarBossFound"));
 
     BasicPlayer.unlocked = true;
     if (JSON.parse(localStorage.getItem("TankPlayerUnlocked")) != null) TankPlayer.unlocked = JSON.parse(localStorage.getItem("TankPlayerUnlocked"));
@@ -1097,46 +1101,46 @@ function Roll(){
         //console.log(gambleText);
         switch (gambleChoice) {
             case 0:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:red; font-size:75px; background-color:gray" id="upgrade">-3 health</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:red; font-size:75px; background-color:gray" id="upgrade">-3 health</div>`
                 break;
             case 1:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:red; font-size:75px;background-color:gray;" id="upgrade">Decrease Movement Speed</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:red; font-size:75px;background-color:gray;" id="upgrade">Decrease Movement Speed</div>`
                 break;
             case 2:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:black; font-size:75px;background-color:gray;" id="upgrade">Nothing</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:black; font-size:75px;background-color:gray;" id="upgrade">Nothing</div>`
                 break;
             case 3:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:black; font-size:75px;background-color:gray;" id="upgrade">Heal 10</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:black; font-size:75px;background-color:gray;" id="upgrade">Heal 10</div>`
                 break;
             case 4:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">Increase Movement Speed</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">Increase Movement Speed</div>`
                 break;
             case 5:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+0.5 Basic Bullet Damage</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+0.5 Basic Bullet Damage</div>`
                 break;
             case 6:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+2 Basic Bullet Projectiles</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+2 Basic Bullet Projectiles</div>`
                 break;
             case 7:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+0.25 Lifesteal</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:green; font-size:75px;background-color:gray;" id="upgrade">+0.25 Lifesteal</div>`
                 break;
             case 8:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:blue; font-size:75px;background-color:gray;" id="upgrade">+4 Basic Bullet Projectiles</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:blue; font-size:75px;background-color:gray;" id="upgrade">+4 Basic Bullet Projectiles</div>`
                 break;
             case 9:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:blue; font-size:75px;background-color:gray;" id="upgrade">+15 Max Health</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:blue; font-size:75px;background-color:gray;" id="upgrade">+15 Max Health</div>`
                 break;
             case 10:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:purple; font-size:75px;background-color:gray;" id="upgrade">+1 Basic Bullet Damage</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:purple; font-size:75px;background-color:gray;" id="upgrade">+1 Basic Bullet Damage</div>`
                 break;
             case 11:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:purple; font-size:75px;background-color:gray;" id="upgrade">x2 XP Gain</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:purple; font-size:75px;background-color:gray;" id="upgrade">x2 XP Gain</div>`
                 break;
             case 12:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:yellow; font-size:75px;background-color:gray;" id="upgrade">+1.5 Basic Bullet Damage</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:yellow; font-size:75px;background-color:gray;" id="upgrade">+1.5 Basic Bullet Damage</div>`
                 break;
             case 13:
-                gambleText.innerHTML = `<div style="position:absolute;left:50%; transform:translateX(-50%); top:300px; z-index:3; color:yellow; font-size:75px;background-color:gray; " id="upgrade">+30 Max Health</div>`
+                gambleText.innerHTML = `<div style="position:absolute;left:50%; text-align:center; width:100%; transform:translateX(-50%); top:300px; z-index:3; color:yellow; font-size:75px;background-color:gray; " id="upgrade">+30 Max Health</div>`
                 break;
 
         }
@@ -1176,7 +1180,7 @@ function Roll(){
             case 2:
                 break;
             case 3:
-                player.health = Math.min(player.health + 10, player.maxHealth);
+                player.Heal(10, gameState.floatingObjects);
                 break;
             case 4:
                 player.speed += 2;
